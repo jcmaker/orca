@@ -52,15 +52,12 @@ export function TeammateViewingRow({
   }
   const name = botSharePersonName(bot, accountId)
   return (
-    <div
-      role="status"
-      className="flex h-(--workspace-tab-row-height) shrink-0 items-center gap-2.5 border-b border-border bg-tab-bar pr-1.5 pl-3 text-xs [-webkit-app-region:drag]"
-    >
+    <div className="flex h-(--workspace-tab-row-height) shrink-0 items-center gap-2.5 border-b border-border bg-tab-bar pr-1.5 pl-3 text-xs [-webkit-app-region:drag]">
       {/* Same spacers the top strip keeps: the floating sidebar toggles stay clickable. */}
       {sidebarOpen ? null : (
         <div className="-ml-3 w-(--collapsed-sidebar-header-width) shrink-0 [-webkit-app-region:no-drag]" />
       )}
-      <ConnectorAvatar avatarUrl={null} name={name} className="size-4 text-[8px]" />
+      <ConnectorAvatar avatarUrl={null} name={name} className="size-4" />
       <p className="m-0 min-w-0 flex-1 truncate font-medium text-foreground">
         {t('bots.people.viewing', 'Viewing {{name}}’s workspace', { name })}
       </p>

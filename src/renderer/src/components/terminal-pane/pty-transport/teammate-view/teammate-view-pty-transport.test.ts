@@ -1,0 +1,48 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createTeammateViewPtyTransport } from './teammate-view-pty-transport'
+
+function previewApi() {
+  return {
+    connect: vi.fn(async () => ({
+      snapshot: { data: '$ ', cols: 80, rows: 24 },
+      replay: []
+    })),
+    input: vi.fn(async () => undefined),
+    fit: vi.fn(async () => undefined),
+    ack: vi.fn(async () => undefined),
+    unsubscribe: vi.fn(async () => undefined),
+    onData: vi.fn(() => () => undefined)
+  }
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe("a teammate's terminal in the owner's view", () => {
+  it('claims this pane size only on driving input, never spawns, and releases on leave', async () => {
+    const api = previewApi()
+    vi.stubGlobal('window', { api: { terminalPreview: api } })
+    const transport = createTeammateViewPtyTransport()
+    const onConnect = vi.fn()
+    transport.attach({ existingPtyId: 'pty-9', cols: 120, rows: 40, callbacks: { onConnect } })
+    await vi.waitFor(() => expect(onConnect).toHaveBeenCalled())
+
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: connect throws before reading its options.
+    expect(() => transport.connect({ cols: 80, rows: 24 } as never)).toThrow(
+      'teammate_view_attach_only'
+    )
+    transport.resize(100, 30)
+    transport.sendInputImmediate?.('\x1b[?1;2c')
+    transport.sendInput('\x1b[I', 'query-reply')
+    expect(api.fit).not.toHaveBeenCalled()
+    expect(api.input).toHaveBeenCalledTimes(2)
+
+    transport.sendInput('l', 'driving')
+    expect(api.fit).toHaveBeenCalledOnce()
+    expect(api.fit).toHaveBeenCalledWith('pty-9', 100, 30)
+
+    transport.detach?.()
+    expect(api.unsubscribe).toHaveBeenCalledWith('pty-9')
+  })
+})

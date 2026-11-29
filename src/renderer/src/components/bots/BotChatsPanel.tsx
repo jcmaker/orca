@@ -93,9 +93,10 @@ export function BotChatsTab({ bot }: { bot: Bot }): React.JSX.Element {
     return person ? { kind: 'person', person } : EVERYONE
   }, [people, viewedAccountId])
   const [pickState, setPick] = useState<BotChatPersonPick>(viewedPick)
-  const [followedPick, setFollowedPick] = useState(viewedPick)
-  if (followedPick !== viewedPick) {
-    setFollowedPick(viewedPick)
+  // Follow the viewed person, not the pick object: a refreshed agent keeps a hand-picked filter.
+  const [followedAccountId, setFollowedAccountId] = useState(viewedAccountId)
+  if (followedAccountId !== viewedAccountId) {
+    setFollowedAccountId(viewedAccountId)
     setPick(viewedPick)
   }
   // A teammate no longer shared with drops the pick back to everyone.

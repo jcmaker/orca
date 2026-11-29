@@ -1,4 +1,5 @@
 import type { KeybindingContext } from '../../../../../shared/keybindings/types'
+import { selectRenderedWorkspaceId } from '@/store/slices/teammate-view/teammate-view-slice'
 import {
   toVisibleTabType,
   type Tab
@@ -58,6 +59,10 @@ export type WorkspaceTabCommand =
 
 type TabState = ReturnType<typeof useAppStore.getState>
 
+function isViewingTeammate(state: TabState): boolean {
+  return selectRenderedWorkspaceId(state) !== state.activeWorktreeId
+}
+
 function hasFocusedGroup(state: TabState, worktreeId: string): boolean {
   const groupId = state.activeGroupIdByWorktree?.[worktreeId]
   return (state.groupsByWorktree?.[worktreeId] ?? []).some((group) => group.id === groupId)
@@ -106,15 +111,18 @@ function resolveCloseTarget(
     )
     return { worktreeId: owner.worktreeId, tab: tab ?? null, browserWorkspaceId: owner.workspaceId }
   }
-  if (!state.activeWorktreeId) {
+  // A teammate's workspace shown in place of the Home is what a close with no target names.
+  const worktreeId = selectRenderedWorkspaceId(state)
+  if (!worktreeId) {
     return null
   }
-  const tab = resolveActiveTab(state, state.activeWorktreeId)
+  const tab = resolveActiveTab(state, worktreeId)
   if (tab) {
-    return { worktreeId: state.activeWorktreeId, tab }
+    return { worktreeId, tab }
   }
   if (
-    !hasFocusedGroup(state, state.activeWorktreeId) &&
+    worktreeId === state.activeWorktreeId &&
+    !hasFocusedGroup(state, worktreeId) &&
     state.activeTabType === 'browser' &&
     state.activeBrowserTabId
   ) {
@@ -177,7 +185,7 @@ export function dispatchWorkspaceTabCommand(command: WorkspaceTabCommand): boole
       if (isFloatingWorkspacePanelFocused()) {
         return false
       }
-      if (closeFocusedSplitLanding(state)) {
+      if (!isViewingTeammate(state) && closeFocusedSplitLanding(state)) {
         return true
       }
     }
@@ -243,6 +251,14 @@ export function dispatchWorkspaceTabCommand(command: WorkspaceTabCommand): boole
         unsentNotes
       })
     }
+    return true
+  }
+  // Switching and moving act on the Home's own tabs, hidden behind a teammate's view: none while it shows.
+  if (
+    isViewingTeammate(state) &&
+    !command.floatingPanelOwned &&
+    !isFloatingWorkspacePanelFocused()
+  ) {
     return true
   }
   if (command.type === 'previous-recent') {

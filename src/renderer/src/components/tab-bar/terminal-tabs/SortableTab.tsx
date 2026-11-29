@@ -1,4 +1,5 @@
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { isPersonWorkspaceKey } from '../../../../../shared/workspace/identity/person-workspace-key'
 import { structuredAgentSessionAddressTabId } from '../../../../../shared/agent-session/view/structured-agent-session-projection'
 import { useCallback, useEffect } from 'react'
 import { Minimize2 } from 'lucide-react'
@@ -142,7 +143,8 @@ export default function SortableTab({
     title: tab.title,
     customTitle: tab.customTitle,
     onSetCustomTitle,
-    renamable: closable
+    // A viewed teammate's tab is theirs to name.
+    renamable: closable && !isPersonWorkspaceKey(tab.worktreeId)
   })
   const { renameOwnerRef, onRenameKeyDown } = useTabRenameReturnFocus({
     commitRename,

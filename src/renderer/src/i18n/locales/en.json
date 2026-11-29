@@ -31028,7 +31028,8 @@
     "people": {
       "viewing": "Viewing {{name}}’s workspace",
       "back": "Back",
-      "backTip": "Back (Esc)"
+      "backTip": "Back (Esc)",
+      "terminalNotRunning": "This terminal is no longer running."
     }
   },
   "plugins": {

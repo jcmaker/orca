@@ -2,7 +2,10 @@
 // no session field reads it, so a restart always lands on the owner's own tabs.
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../../types'
-import type { PersonWorkspaceKey } from '../../../../../shared/workspace/identity/person-workspace-key'
+import {
+  isPersonWorkspaceKey,
+  type PersonWorkspaceKey
+} from '../../../../../shared/workspace/identity/person-workspace-key'
 
 export type TeammateViewSlice = {
   /** The teammate workspace shown in place of each Home, by the Home's workspace key. */
@@ -36,4 +39,17 @@ export function selectRenderedWorkspaceId(
 ): string | null {
   const active = state.activeWorktreeId
   return active ? (state.teammateViewByHome[active] ?? active) : null
+}
+
+/** Whether a tab is one drawn from a viewed teammate's workspace: theirs to name, never this window's. */
+export function isViewedTeammateTab(
+  state: Pick<AppState, 'tabsByWorktree' | 'unifiedTabsByWorktree'>,
+  tabId: string
+): boolean {
+  const inView = (byWorktree: Readonly<Record<string, readonly { id: string }[]>>): boolean =>
+    Object.entries(byWorktree).some(
+      ([worktreeId, tabs]) =>
+        isPersonWorkspaceKey(worktreeId) && tabs.some((tab) => tab.id === tabId)
+    )
+  return inView(state.tabsByWorktree) || inView(state.unifiedTabsByWorktree)
 }

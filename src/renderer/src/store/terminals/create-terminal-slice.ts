@@ -1,4 +1,5 @@
 import type { StateCreator } from 'zustand'
+import { isViewedTeammateTab } from '@/store/slices/teammate-view/teammate-view-slice'
 import type { AppState } from '../types'
 import type { TerminalSlice, TerminalStoreGet } from './terminal-state'
 
@@ -126,6 +127,11 @@ export function withTerminalSessionNameRecording<
   return {
     ...actions,
     setTabCustomTitle: (tabId, title, opts) => {
+      // A viewed teammate's tab is theirs to name; renaming it here would also name it in this
+      // window's Session History.
+      if (isViewedTeammateTab(get(), tabId)) {
+        return
+      }
       try {
         recordTerminalTabRename(get(), tabId, title, {
           interactive: opts?.recordInteraction !== false

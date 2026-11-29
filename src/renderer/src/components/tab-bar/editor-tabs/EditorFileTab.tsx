@@ -1,4 +1,5 @@
 import { editorTabWorkspace } from '@/store/slices/editor/tabs/workspace-editor-files'
+import { isPersonWorkspaceKey } from '../../../../../shared/workspace/identity/person-workspace-key'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
@@ -117,7 +118,13 @@ export default function EditorFileTab({
   // Escape unmounts the input and triggers focusout; suppress that trailing blur so cancel cannot commit.
   const renameCancelledRef = useRef(false)
   // Rename only concrete editable files; virtual/diff/conflict views and agent-owned read-only artifacts cannot safely move.
-  const canRename = file.mode === 'edit' && !file.diffSource && !file.conflict && !file.readOnly
+  // A viewed teammate's file is theirs to rename.
+  const canRename =
+    file.mode === 'edit' &&
+    !file.diffSource &&
+    !file.conflict &&
+    !file.readOnly &&
+    !isPersonWorkspaceKey(file.worktreeId)
 
   const openRenameInput = (): void => {
     if (!canRename) {

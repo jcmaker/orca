@@ -1,8 +1,13 @@
 // A terminal in a teammate's workspace, as the owner views it: attached to their PTY on this host
 // through the preview channel, never spawned or restarted from here. Viewing leaves its size alone;
 // the first key typed claims this pane's size (the paired-terminal rule), and leaving releases it.
+import { translate } from '@/i18n/i18n'
+import { isDrivingInputKind } from '../../../../../../shared/terminal/input/terminal-input-kind'
 import type { TerminalPreviewSnapshot } from '../../../../../../shared/terminal/replay/terminal-preview'
 import type { PtyTransport } from '../pty-transport-types'
+
+const notRunning = (): string =>
+  translate('bots.people.terminalNotRunning', 'This terminal is no longer running.')
 
 type Callbacks = Parameters<PtyTransport['attach']>[0]['callbacks']
 
@@ -34,7 +39,7 @@ export function createTeammateViewPtyTransport(): PtyTransport {
           return
         }
         if (!snapshot) {
-          callbacks.onError?.('This terminal is no longer running.')
+          callbacks.onError?.(notRunning())
           return
         }
         callbacks.onReplayData?.(snapshotAnsi(snapshot), {
@@ -56,7 +61,7 @@ export function createTeammateViewPtyTransport(): PtyTransport {
       },
       () => {
         if (current === generation) {
-          callbacks.onError?.('This terminal is no longer running.')
+          callbacks.onError?.(notRunning())
         }
       }
     )
@@ -73,11 +78,13 @@ export function createTeammateViewPtyTransport(): PtyTransport {
     claimed = false
   }
 
-  const write = (data: string): boolean => {
+  // As on a paired terminal: a query reply or focus report is written, but only driving input (a
+  // keystroke, a paste) claims this window's size.
+  const write = (data: string, claims: boolean): boolean => {
     if (!ptyId) {
       return false
     }
-    if (!claimed) {
+    if (claims && !claimed) {
       claimed = true
       claimSize()
     }
@@ -113,8 +120,9 @@ export function createTeammateViewPtyTransport(): PtyTransport {
     disconnect: release,
     detach: release,
     destroy: release,
-    sendInput: (data) => write(data),
-    sendInputImmediate: (data) => write(data),
+    sendInput: (data, inputKind) => write(data, isDrivingInputKind(inputKind)),
+    // Query replies, sent at once so a program reading in raw mode sees them in time.
+    sendInputImmediate: (data) => write(data, false),
     resize: (cols, rows) => {
       size = { cols, rows }
       claimSize()

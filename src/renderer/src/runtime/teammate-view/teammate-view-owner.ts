@@ -2,7 +2,8 @@
 // in or out comes through here, by name:
 //   in:  'people-row'  a teammate's row in the People panel
 //        'row-menu'    View tabs in that row's context menu
-//   out: 'pick-self'   your own row in the People panel
+//   out: 'pick-self'   your own row in the People panel (each out but 'list-gone', and switching
+//                      person, first asks about unsaved edits in their files)
 //        'back'        the viewing row's Back button
 //        'escape'      Esc while a teammate's workspace shows
 //        'agent-row'   the agent's row in the left sidebar
@@ -25,6 +26,7 @@ import {
 } from '../hosts/capabilities/local-runtime-capabilities'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { noteTeammateWorkspaceShown } from './teammate-tab-changes'
+import { settleViewedTeammateEdits } from './teammate-view-close'
 
 export type TeammateViewEntry = 'people-row' | 'row-menu'
 export type TeammateViewExit = 'pick-self' | 'back' | 'escape' | 'agent-row' | 'list-gone'
@@ -70,14 +72,30 @@ export function viewTeammateWorkspace(
     botId: bot.id,
     accountId
   })
-  useAppStore.getState().setTeammateView(folderWorkspaceKey(bot.folderWorkspaceId), view)
-  noteTeammateWorkspaceShown(view)
+  const home = folderWorkspaceKey(bot.folderWorkspaceId)
+  const shown = useAppStore.getState().teammateViewByHome[home]
+  const show = (): void => {
+    useAppStore.getState().setTeammateView(home, view)
+    noteTeammateWorkspaceShown(view)
+  }
+  if (shown && shown !== view) {
+    settleViewedTeammateEdits(shown, show)
+  } else {
+    show()
+  }
 }
 
 /** The Home shows the owner's own tabs again, exactly as they were left. */
-export function endTeammateView(home: string, _exit: TeammateViewExit): void {
-  if (parseWorkspaceKey(home)?.type !== 'folder') {
+export function endTeammateView(home: string, exit: TeammateViewExit): void {
+  const shown = useAppStore.getState().teammateViewByHome[home]
+  if (parseWorkspaceKey(home)?.type !== 'folder' || !shown) {
     return
   }
-  useAppStore.getState().setTeammateView(home, null)
+  const leave = (): void => useAppStore.getState().setTeammateView(home, null)
+  // A list that is gone takes their open files with it; there is nothing left to save them to.
+  if (exit === 'list-gone') {
+    leave()
+  } else {
+    settleViewedTeammateEdits(shown, leave)
+  }
 }
