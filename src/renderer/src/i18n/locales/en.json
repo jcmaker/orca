@@ -31012,7 +31012,12 @@
       "keepEditing": "Keep editing",
       "discardTitleOne": "Discard invite?",
       "discardTitleMany": "Discard {{count}} invites?",
-      "shareWithTeammates": "Share with teammates…"
+      "shareWithTeammates": "Share with teammates…",
+      "removeAccess": {
+        "title": "Remove {{name}}’s access?",
+        "body": "{{firstName}} loses access to {{agent}} and their devices are disconnected from it. Their workspace on your computer closes, including its terminals, and automations made for them are paused. Their chats stay.",
+        "confirm": "Remove access"
+      }
     },
     "sharingPage": {
       "teammates": "Teammates",
@@ -31028,6 +31033,17 @@
       "alreadyUpToDate": "The link is already up to date"
     },
     "people": {
+      "tab": "People",
+      "heading": "People with access",
+      "share": "Share with teammates",
+      "search": "Search people",
+      "yourTabs": "Your tabs",
+      "viewTabs": "View tabs",
+      "removeAccess": "Remove access…",
+      "noMatch": "No one matches.",
+      "newSinceLooked": "New since you looked",
+      "emptyNote": "Teammates get their own workspace with {{name}}, running on your computer. Their work stays visible to you.",
+      "shareButton": "Share",
       "viewing": "Viewing {{name}}’s workspace",
       "back": "Back",
       "backTip": "Back (Esc)",
