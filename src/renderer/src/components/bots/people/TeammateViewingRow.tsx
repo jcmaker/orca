@@ -6,13 +6,11 @@ import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ConnectorAvatar } from '@/components/ConnectorAvatar'
-import { botSharePersonName } from '../../../../../shared/bots/bot-home-of'
 import {
   homeOfPersonWorkspace,
-  parsePersonWorkspaceKey,
   type PersonWorkspaceKey
 } from '../../../../../shared/workspace/identity/person-workspace-key'
-import { useBotForWorkspace } from '../bot-workspace'
+import { useViewedTeammateName } from './use-viewed-teammate-name'
 import { endTeammateView } from '@/runtime/teammate-view/teammate-view-owner'
 
 /** Esc is the way back only where it types nothing: a terminal, editor or field keeps its own. */
@@ -31,10 +29,9 @@ export function TeammateViewingRow({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const home = homeOfPersonWorkspace(view)
-  const bot = useBotForWorkspace(home)
+  const name = useViewedTeammateName(view)
   const sidebarOpen = useAppStore((state) => state.sidebarOpen)
   const rightSidebarOpen = useAppStore((state) => state.rightSidebarOpen)
-  const accountId = parsePersonWorkspaceKey(view)?.accountId
   useEffect(() => {
     if (!home) {
       return undefined
@@ -47,10 +44,9 @@ export function TeammateViewingRow({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [home])
-  if (!home || !bot || !accountId) {
+  if (!home || name === null) {
     return null
   }
-  const name = botSharePersonName(bot, accountId)
   return (
     <div className="flex h-(--workspace-tab-row-height) shrink-0 items-center gap-2.5 border-b border-border bg-tab-bar pr-1.5 pl-3 text-xs [-webkit-app-region:drag]">
       {/* Same spacers the top strip keeps: the floating sidebar toggles stay clickable. */}
