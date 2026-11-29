@@ -37,6 +37,7 @@ import { useBotPictureSetting } from '../settings/bots/use-bot-picture-setting'
 import { BotChatsSkeleton } from './BotChatsSkeleton'
 import { BotChatsPersonFilter } from './BotChatsPersonFilter'
 import { botChatPeople, type BotChatPersonPick } from '../../../../shared/bots/bot-chat-people'
+import { parsePersonWorkspaceKey } from '../../../../shared/workspace/identity/person-workspace-key'
 
 const useBotChatSearch = createBotChatSearchHook({ useCallback, useEffect, useMemo, useState })
 
@@ -80,7 +81,23 @@ export function BotChatsTab({ bot }: { bot: Bot }): React.JSX.Element {
   const offline = useBotHostOffline(bot.hostId)
   const connecting = useBotHostDown(bot.hostId) === 'connecting'
   const people = useMemo(() => botChatPeople(bot), [bot])
-  const [pickState, setPick] = useState<BotChatPersonPick>(EVERYONE)
+  // While a teammate's workspace shows, their chats do: the list and the tabs agree.
+  const viewedAccountId = useAppStore(
+    (state) =>
+      parsePersonWorkspaceKey(
+        state.teammateViewByHome[folderWorkspaceKey(bot.folderWorkspaceId)] ?? ''
+      )?.accountId ?? null
+  )
+  const viewedPick = useMemo<BotChatPersonPick>(() => {
+    const person = people.find((entry) => entry.accountId === viewedAccountId)
+    return person ? { kind: 'person', person } : EVERYONE
+  }, [people, viewedAccountId])
+  const [pickState, setPick] = useState<BotChatPersonPick>(viewedPick)
+  const [followedPick, setFollowedPick] = useState(viewedPick)
+  if (followedPick !== viewedPick) {
+    setFollowedPick(viewedPick)
+    setPick(viewedPick)
+  }
   // A teammate no longer shared with drops the pick back to everyone.
   const pick =
     pickState.kind === 'person' &&

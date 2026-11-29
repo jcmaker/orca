@@ -11,6 +11,21 @@ import { isPtySessionIdOwnedByWorktree as isSessionOwnedByWorktree } from '../..
 import { startDeferredSessionReattachUnlessHiddenAgentResume } from '../spawn/hidden-agent-resume-deferral'
 
 import type { ConnectPanePtySession } from '../connect-pane-pty-session'
+import { isPersonWorkspaceKey } from '../../../../../../shared/workspace/identity/person-workspace-key'
+
+/** A viewed teammate's pane shows the PTY their list names, or nothing: it never starts one. */
+function attachViewedTeammatePty(session: ConnectPanePtySession, ptyId: string | null): void {
+  if (!ptyId) {
+    return
+  }
+  const outputCallbacks = session.captureTransportOutputCallbacks(session.reportError, null)
+  session.transport.attach({
+    existingPtyId: ptyId,
+    cols: session.cols,
+    rows: session.rows,
+    callbacks: outputCallbacks.callbacks
+  })
+}
 
 export function runDeferredSessionReattachChoice(session: ConnectPanePtySession): void {
   // An explicit replacement owns its startup; saved recovery state must not substitute another agent.
@@ -27,6 +42,10 @@ export function runDeferredSessionReattachChoice(session: ConnectPanePtySession)
   const existingPtyId = storeSnapshot.tabsByWorktree[session.deps.worktreeId]?.find(
     (t) => t.id === session.deps.tabId
   )?.ptyId
+  if (isPersonWorkspaceKey(session.deps.worktreeId)) {
+    attachViewedTeammatePty(session, restoredPtyId ?? existingPtyId ?? null)
+    return
+  }
   // Why: the host owns a mirrored tab's agent liveness and answers it at connect; a client note must not divert its start.
   const resumesFromSleepingNote =
     !isWebTerminalSurfaceTabId(session.deps.tabId) &&

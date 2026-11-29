@@ -40,6 +40,7 @@ import {
   type RenderedTabStrip,
   stripSizeClassName
 } from './rendered-tab-strip'
+import { isPersonWorkspaceKey } from '../../../../../shared/workspace/identity/person-workspace-key'
 
 export function renderTabBarSurface(
   {
@@ -257,117 +258,124 @@ export function renderTabBarSurface(
           </TooltipContent>
         </Tooltip>
       ) : null}
-      <DropdownMenu
-        open={newTabMenuOpen}
-        onOpenChange={setNewTabMenuOpen}
-        // Why: modal would disable body pointer events, making the Mobile Emulator "Hide" re-enable toast unclickable.
-        modal={false}
-      >
-        <DropdownMenuTrigger asChild>
-          {/* Why: "+" hides whole rather than clip, so Tab never lands on it (rendered-tab-strip.ts). */}
-          <button
-            className={`ml-2 my-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent/50 hover:text-foreground ${newTabButtonHideClassName(
-              strip
-            )}`}
-            style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-            title={t('auto.components.tab.bar.TabBar.b1a132357f', 'New tab')}
-            aria-label={t('auto.components.tab.bar.TabBar.b1a132357f', 'New tab')}
-            data-contextual-tour-target="tab-create-menu"
-          >
-            <Plus className="w-3.5 h-3.5" />
-          </button>
-        </DropdownMenuTrigger>
-        <NewTabMenuContent
-          align="start"
-          sideOffset={6}
-          className="w-72 max-w-[calc(100vw-1rem)] rounded-[11px] border-border/80 p-1 shadow-[0_16px_36px_rgba(0,0,0,0.24)]"
-          onCloseAutoFocus={(event) => {
-            // Why: Radix restores focus to the "+" trigger on close, stealing it from the freshly-mounted terminal.
-            event.preventDefault()
-            runPendingNewTabMenuFocusAfterClose()
-            advanceAgentSessionsTourPastNewTab()
-          }}
+      {/* A teammate's strip offers no new tab: nothing in their workspace starts from here. */}
+      {isPersonWorkspaceKey(worktreeId) ? null : (
+        <DropdownMenu
+          open={newTabMenuOpen}
+          onOpenChange={setNewTabMenuOpen}
+          // Why: modal would disable body pointer events, making the Mobile Emulator "Hide" re-enable toast unclickable.
+          modal={false}
         >
-          {!terminalOnly && onOpenEntry && workspaceTabs === 'all' ? (
-            <>
-              <TabBarAgentPickerEntry
-                inventory={agentPickerInventory}
-                terminalPending={agentMenu.state === 'settled' && agentMenu.terminalPending}
-                worktreeId={worktreeId}
-                groupId={resolvedGroupId}
-                excludedTabId={
-                  activeClientHostedBrowserRowId === null ? itemProjection.activeUnifiedTabId : null
-                }
-                menuOpen={newTabMenuOpen}
-                menuOptions={createMenuOptions}
-                // A group's home offers its agents only through its thread, below; a bot's
-                // home searches its own chats in their place.
-                hideAgents={botGroup !== null}
-                botHome={bot && !terminalOnly ? { bot, agentMenu } : null}
-                onLaunchAgentOption={launchAgentFromNewTabEntry}
-                onOpenDefaultTerminal={() => {
-                  queueNewActiveTerminalFocusAfterNewTabMenuClose()
-                  onNewTerminalTab()
-                }}
-                onOpenEntry={onOpenEntry}
-                onQueryChange={setCreateMenuQuery}
-                onQueueSwitchFocus={queueFocusAfterNewTabMenuClose}
-                onSelectMenuOption={handleSelectCreateMenuOption}
-                onDidOpenEntry={() => setNewTabMenuOpen(false)}
-              />
-              {showStaticCreateMenuItems ? <DropdownMenuSeparator className="my-0 mb-1.5" /> : null}
-            </>
-          ) : null}
-          {/* While a query is typed, the bot's chats are search results above instead. */}
-          {bot && botOffers && !terminalOnly && showStaticCreateMenuItems ? (
-            <BotNewChatMenuItems bot={bot} offers={botOffers} />
-          ) : null}
-          {botGroup && !terminalOnly ? (
-            <>
-              <BotGroupNewThreadMenuItems group={botGroup} />
-              {showStaticCreateMenuItems ? <DropdownMenuSeparator /> : null}
-            </>
-          ) : null}
-          {showStaticCreateMenuItems ? (
-            <TabBarStaticCreateMenu
-              props={props}
-              workspaceTabs={workspaceTabs}
-              groupId={resolvedGroupId}
-              terminalOnly={terminalOnly}
-              mobileEmulatorEnabled={mobileEmulatorEnabled}
-              managedBrowserCreationEnabled={managedBrowserCreationEnabled}
-              mobileEmulatorCreationEnabled={mobileEmulatorCreationEnabled}
-              workspaceHasSimulatorTab={workspaceHasSimulatorTab}
-              showMobileEmulatorIntroCallout={showMobileEmulatorIntroCallout}
-              windowsShellEntries={windowsShellEntries}
-              defaultWindowsPowerShellImplementation={defaultWindowsPowerShellImplementation}
-              pwshAvailable={windowsTerminalCapabilities.pwshAvailable}
-              queueNewActiveTerminalFocusAfterNewTabMenuClose={
-                queueNewActiveTerminalFocusAfterNewTabMenuClose
-              }
-            />
-          ) : null}
-          {showStaticCreateMenuItems &&
-          showAgentLaunchItems &&
-          !botGroup &&
-          workspaceTabs === 'all' ? (
-            <>
-              <DropdownMenuSeparator />
-              {bot ? (
-                <OpenAgentSettingsMenuItem variant="create" />
-              ) : (
-                <ProjectedAgentMenuItems
-                  model={agentMenu}
-                  pickerInventory={agentPickerInventory}
-                  onSelectPickerAgent={selectPickerAgent}
-                  hidePickerSearch={!terminalOnly && Boolean(onOpenEntry)}
-                  runLaunch={launchAgentRow}
+          <DropdownMenuTrigger asChild>
+            {/* Why: "+" hides whole rather than clip, so Tab never lands on it (rendered-tab-strip.ts). */}
+            <button
+              className={`ml-2 my-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent/50 hover:text-foreground ${newTabButtonHideClassName(
+                strip
+              )}`}
+              style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+              title={t('auto.components.tab.bar.TabBar.b1a132357f', 'New tab')}
+              aria-label={t('auto.components.tab.bar.TabBar.b1a132357f', 'New tab')}
+              data-contextual-tour-target="tab-create-menu"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+          </DropdownMenuTrigger>
+          <NewTabMenuContent
+            align="start"
+            sideOffset={6}
+            className="w-72 max-w-[calc(100vw-1rem)] rounded-[11px] border-border/80 p-1 shadow-[0_16px_36px_rgba(0,0,0,0.24)]"
+            onCloseAutoFocus={(event) => {
+              // Why: Radix restores focus to the "+" trigger on close, stealing it from the freshly-mounted terminal.
+              event.preventDefault()
+              runPendingNewTabMenuFocusAfterClose()
+              advanceAgentSessionsTourPastNewTab()
+            }}
+          >
+            {!terminalOnly && onOpenEntry && workspaceTabs === 'all' ? (
+              <>
+                <TabBarAgentPickerEntry
+                  inventory={agentPickerInventory}
+                  terminalPending={agentMenu.state === 'settled' && agentMenu.terminalPending}
+                  worktreeId={worktreeId}
+                  groupId={resolvedGroupId}
+                  excludedTabId={
+                    activeClientHostedBrowserRowId === null
+                      ? itemProjection.activeUnifiedTabId
+                      : null
+                  }
+                  menuOpen={newTabMenuOpen}
+                  menuOptions={createMenuOptions}
+                  // A group's home offers its agents only through its thread, below; a bot's
+                  // home searches its own chats in their place.
+                  hideAgents={botGroup !== null}
+                  botHome={bot && !terminalOnly ? { bot, agentMenu } : null}
+                  onLaunchAgentOption={launchAgentFromNewTabEntry}
+                  onOpenDefaultTerminal={() => {
+                    queueNewActiveTerminalFocusAfterNewTabMenuClose()
+                    onNewTerminalTab()
+                  }}
+                  onOpenEntry={onOpenEntry}
+                  onQueryChange={setCreateMenuQuery}
+                  onQueueSwitchFocus={queueFocusAfterNewTabMenuClose}
+                  onSelectMenuOption={handleSelectCreateMenuOption}
+                  onDidOpenEntry={() => setNewTabMenuOpen(false)}
                 />
-              )}
-            </>
-          ) : null}
-        </NewTabMenuContent>
-      </DropdownMenu>
+                {showStaticCreateMenuItems ? (
+                  <DropdownMenuSeparator className="my-0 mb-1.5" />
+                ) : null}
+              </>
+            ) : null}
+            {/* While a query is typed, the bot's chats are search results above instead. */}
+            {bot && botOffers && !terminalOnly && showStaticCreateMenuItems ? (
+              <BotNewChatMenuItems bot={bot} offers={botOffers} />
+            ) : null}
+            {botGroup && !terminalOnly ? (
+              <>
+                <BotGroupNewThreadMenuItems group={botGroup} />
+                {showStaticCreateMenuItems ? <DropdownMenuSeparator /> : null}
+              </>
+            ) : null}
+            {showStaticCreateMenuItems ? (
+              <TabBarStaticCreateMenu
+                props={props}
+                workspaceTabs={workspaceTabs}
+                groupId={resolvedGroupId}
+                terminalOnly={terminalOnly}
+                mobileEmulatorEnabled={mobileEmulatorEnabled}
+                managedBrowserCreationEnabled={managedBrowserCreationEnabled}
+                mobileEmulatorCreationEnabled={mobileEmulatorCreationEnabled}
+                workspaceHasSimulatorTab={workspaceHasSimulatorTab}
+                showMobileEmulatorIntroCallout={showMobileEmulatorIntroCallout}
+                windowsShellEntries={windowsShellEntries}
+                defaultWindowsPowerShellImplementation={defaultWindowsPowerShellImplementation}
+                pwshAvailable={windowsTerminalCapabilities.pwshAvailable}
+                queueNewActiveTerminalFocusAfterNewTabMenuClose={
+                  queueNewActiveTerminalFocusAfterNewTabMenuClose
+                }
+              />
+            ) : null}
+            {showStaticCreateMenuItems &&
+            showAgentLaunchItems &&
+            !botGroup &&
+            workspaceTabs === 'all' ? (
+              <>
+                <DropdownMenuSeparator />
+                {bot ? (
+                  <OpenAgentSettingsMenuItem variant="create" />
+                ) : (
+                  <ProjectedAgentMenuItems
+                    model={agentMenu}
+                    pickerInventory={agentPickerInventory}
+                    onSelectPickerAgent={selectPickerAgent}
+                    hidePickerSearch={!terminalOnly && Boolean(onOpenEntry)}
+                    runLaunch={launchAgentRow}
+                  />
+                )}
+              </>
+            ) : null}
+          </NewTabMenuContent>
+        </DropdownMenu>
+      )}
     </div>
   )
 }

@@ -28,6 +28,8 @@ import { TOGGLE_FLOATING_TERMINAL_EVENT } from '../../../components/floating-ter
 import { closeWorkspaceBrowserTab } from '../../browser/workspace/workspace-browser-tab-close'
 import { resolveBrowserWorkspaceOwner } from '../../browser/workspace/browser-workspace-source-resolution'
 import { isBotChatTab } from '@/components/bots/bot-workspace'
+import { isPersonWorkspaceKey } from '../../../../../shared/workspace/identity/person-workspace-key'
+import { closeViewedTeammateTab } from '@/runtime/teammate-view/teammate-view-close'
 import { getActiveTabNavOrder } from '@/lib/workspace/tabs/order/group-tab-order'
 import { reorderTabInGroup } from '@/runtime/workspace-layout/commands/tab-group-layout-owner-commands'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
@@ -204,6 +206,10 @@ export function dispatchWorkspaceTabCommand(command: WorkspaceTabCommand): boole
       return false
     }
     if (isBotChatTab(tab)) {
+      return true
+    }
+    if (isPersonWorkspaceKey(target.worktreeId)) {
+      closeViewedTeammateTab(target.worktreeId, tab)
       return true
     }
     const commands = createWorkspaceTabCloseCommands({

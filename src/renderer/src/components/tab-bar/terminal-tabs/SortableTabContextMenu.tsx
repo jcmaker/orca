@@ -16,6 +16,7 @@ import type { NativeChatTabSession } from '../session-actions/tab-session-histor
 import { CopyTabIdMenuItem } from '../pane-actions/CopyTabIdMenuItem'
 import { useAllowAutoClose } from './use-allow-auto-close'
 import { CloseSplitPaneMenuItem } from '../pane-actions/CloseSplitPaneMenuItem'
+import { isPersonWorkspaceKey } from '../../../../../shared/workspace/identity/person-workspace-key'
 
 const TAB_COLORS = [
   {
@@ -161,6 +162,21 @@ export function SortableTabContextMenu({
     sessionId: nativeChat?.sessionId
   })
 
+  // A teammate's workspace, viewed: closing is the one change offered to their tabs.
+  if (isPersonWorkspaceKey(tab.worktreeId)) {
+    return (
+      <ContextMenuContent
+        animation="none"
+        className="min-w-[13rem] max-w-[calc(100vw-1rem)] whitespace-nowrap"
+      >
+        <ContextMenuItem onSelect={() => onClose(tab.id)}>
+          <X className="size-3.5" />
+          {t('auto.components.tab.bar.SortableTabContextMenu.89359a36f7', 'Close')}
+          {closeShortcut ? <ContextMenuShortcut>{closeShortcut}</ContextMenuShortcut> : null}
+        </ContextMenuItem>
+      </ContextMenuContent>
+    )
+  }
   return (
     <ContextMenuContent
       animation="none"

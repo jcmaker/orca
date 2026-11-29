@@ -31024,6 +31024,11 @@
       "stopSharing": "Stop sharing…",
       "allYourLinks": "All your links",
       "alreadyUpToDate": "The link is already up to date"
+    },
+    "people": {
+      "viewing": "Viewing {{name}}’s workspace",
+      "back": "Back",
+      "backTip": "Back (Esc)"
     }
   },
   "plugins": {

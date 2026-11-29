@@ -279,7 +279,8 @@ function ClientHostedBrowserRowOverlaySlot({
   return (
     <div
       style={style}
-      className="flex min-h-0 flex-col"
+      // Same tier as retained pane hosts; rendered after them, so it covers the group's terminal too.
+      className="isolate z-10 flex min-h-0 flex-col"
       data-client-hosted-browser-host-row-pane={selectedRow.browserPageId}
     >
       <ClientHostedBrowserHostRowPane row={selectedRow} />

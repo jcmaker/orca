@@ -1,6 +1,9 @@
 import { useMemo, useRef } from 'react'
 import { MountedTerminalWorktrees } from '../workspace-mounting/split-group-mount'
-import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
+import {
+  folderWorkspaceKey,
+  parseWorkspaceKey
+} from '../../../../../shared/workspace/identity/workspace-scope'
 import type { TerminalTab } from '../../../../../shared/workspace-layout/terminal-tab-types'
 import { useAppStore } from '../../../store/index'
 import { useWorktreeMap } from '../../../store/slices/worktrees/listing/use-worktree-catalog'
@@ -23,6 +26,11 @@ import { getIndexedWorktreeMap } from '@/store/slices/worktrees/listing/worktree
 import { selectKnownWorktreeById } from '@/store/workspaces/selection/known-worktree-selection'
 import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
 import type { AppState } from '../../../store/types'
+import { selectRenderedWorkspaceId } from '@/store/slices/teammate-view/teammate-view-slice'
+import {
+  homeOfPersonWorkspace,
+  isPersonWorkspaceKey
+} from '../../../../../shared/workspace/identity/person-workspace-key'
 
 /** Activation admits detected rows the sidebar hides; without a surface the active workspace renders blank. */
 function selectUnlistedActiveWorktreePath(state: AppState): string | null {
@@ -36,6 +44,19 @@ function selectUnlistedActiveWorktreePath(state: AppState): string | null {
     return null
   }
   return selectKnownWorktreeById(state, worktreeId)?.path ?? null
+}
+
+/** A viewed teammate's workspace mounts beside the catalog, which never lists it, at its Home's folder. */
+function selectViewedWorkspaceSurface(state: AppState): string | null {
+  const rendered = selectRenderedWorkspaceId(state)
+  if (!isPersonWorkspaceKey(rendered)) {
+    return null
+  }
+  const home = homeOfPersonWorkspace(rendered)
+  const folder = selectFolderWorkspaces(state).find(
+    (workspace) => folderWorkspaceKey(workspace.id) === home
+  )
+  return folder ? `${rendered}\0${folder.folderPath}` : null
 }
 
 export function useTerminalWorkspaceFoundation() {
@@ -53,7 +74,7 @@ export function useTerminalWorkspaceFoundation() {
   const worktreesById = useWorktreeMap()
   const folderWorkspaces = useAppStore((state) => selectFolderWorkspaces(state))
   const activeWorktreeId = useAppStore((state) => state.activeWorktreeId)
-  const renderedActiveWorktreeId = activeWorktreeId
+  const renderedActiveWorktreeId = useAppStore(selectRenderedWorkspaceId)
   const activeWorktreeDeferralHostId = useAppStore((state) =>
     getResolvedExecutionHostIdForWorktree(state, renderedActiveWorktreeId)
   )
@@ -68,6 +89,7 @@ export function useTerminalWorkspaceFoundation() {
   const unlistedActivePath = useAppStore(selectUnlistedActiveWorktreePath)
   // Null while a listed workspace is active, so ordinary switches keep the projection.
   const unlistedActiveId = unlistedActivePath ? renderedActiveWorktreeId : null
+  const viewedSurface = useAppStore(selectViewedWorkspaceSurface)
   const workspaceSurfaces = useMemo(() => {
     const surfaces = projectWorkspaceSurfaces({
       worktreesById,
@@ -84,6 +106,10 @@ export function useTerminalWorkspaceFoundation() {
     ) {
       unlisted.push({ id: unlistedActiveId, path: unlistedActivePath })
     }
+    if (viewedSurface) {
+      const [id = '', path = ''] = viewedSurface.split('\0')
+      unlisted.push({ id, path })
+    }
     return unlisted.length > 0 ? [...surfaces, ...unlisted] : surfaces
   }, [
     worktreesById,
@@ -92,7 +118,8 @@ export function useTerminalWorkspaceFoundation() {
     activeFolderSurfaceHostId,
     wslMovedSurfacesKey,
     unlistedActiveId,
-    unlistedActivePath
+    unlistedActivePath,
+    viewedSurface
   ])
   // Reuse equal ID arrays across worktree row replacements to avoid restarting mount/park effects and rebuilding their Sets.
   const workspaceSurfaceIds = useReusedArrayIdentity(

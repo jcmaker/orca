@@ -21,6 +21,7 @@ import { TabWorkspaceLayoutMenuSection } from '../pane-actions/TabWorkspaceLayou
 import { CopyTabIdMenuItem } from '../pane-actions/CopyTabIdMenuItem'
 import { isVirtualEditorFile } from '@/store/slices/editor/tabs/editor-tab-content-type'
 import { CloseSplitPaneMenuItem } from '../pane-actions/CloseSplitPaneMenuItem'
+import { isPersonWorkspaceKey } from '../../../../../shared/workspace/identity/person-workspace-key'
 
 type EditorFileTabContextMenuProps = {
   file: OpenFile & { tabId?: string }
@@ -89,6 +90,22 @@ export function EditorFileTabContextMenu({
     })
   )
   const revealBlocked = isRevealOrEditorOpenBlocked(revealOwner)
+
+  // A teammate's workspace, viewed: closing is the one change offered to their tabs.
+  if (isPersonWorkspaceKey(file.worktreeId)) {
+    return (
+      <ContextMenuContent
+        animation="none"
+        className="min-w-[13rem] max-w-[calc(100vw-1rem)] whitespace-nowrap"
+      >
+        <ContextMenuItem onSelect={onClose}>
+          <X className="size-3.5" />
+          {t('auto.components.tab.bar.EditorFileTabContextMenu.1ba8492c5b', 'Close')}
+          {closeShortcut ? <ContextMenuShortcut>{closeShortcut}</ContextMenuShortcut> : null}
+        </ContextMenuItem>
+      </ContextMenuContent>
+    )
+  }
 
   return (
     <ContextMenuContent
