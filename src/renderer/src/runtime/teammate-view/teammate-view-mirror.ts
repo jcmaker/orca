@@ -18,6 +18,7 @@ import { toViewedFrame } from './teammate-view-frame'
 import { endTeammateView } from './teammate-view-owner'
 import { setViewedPageTabIds } from './teammate-view-page-tabs'
 import { teammateViewOwner } from './teammate-view-owner-name'
+import { noteTeammateWorkspaceShown } from './teammate-tab-changes'
 
 type StreamEvent =
   | (RuntimeMobileSessionTabsResult & { type: 'snapshot' | 'updated' })
@@ -122,6 +123,10 @@ function startMirror(key: PersonWorkspaceKey): () => void {
     }
     const { type: _type, ...snapshot } = response.result
     last = snapshot
+    noteTeammateWorkspaceShown(
+      key,
+      snapshot.tabs.map((tab) => tab.id)
+    )
     drawViewFrame(key, snapshot)
   }
   void window.api.runtime
