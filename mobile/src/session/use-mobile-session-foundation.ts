@@ -18,6 +18,7 @@ import { useLiveWorktreeName } from '../worktree/row-presentation/use-live-workt
 import { useMobileSessionProjectName } from './use-mobile-session-project-name'
 import { useMissingWorktreeBounce } from './use-missing-worktree-bounce'
 import { hostRouteWithNotice } from '../host-route-notice'
+import { readCreatedWorkspaceWarning } from '../host-new-worktree-session-route'
 import { useHostProtocolGates } from '../components/host-connection/host-protocol-gates-context'
 
 export function useMobileSessionFoundation() {
@@ -103,7 +104,9 @@ export function useMobileSessionFoundation() {
   if (prRepoContextLoaded && !prIsGithubRepo && activePanel === 'pr') {
     setActivePanel(null)
   }
-  const initialCreateWarning = typeof createdWarning === 'string' ? createdWarning.trim() : ''
+  const initialCreateWarning = readCreatedWorkspaceWarning(
+    typeof createdWarning === 'string' ? createdWarning : undefined
+  )
   return {
     hostId,
     worktreeId,

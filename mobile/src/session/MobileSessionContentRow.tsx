@@ -16,7 +16,6 @@ import { MobileDictationLiveContext } from '../dictation/mobile-dictation-live-c
 import { useMobileDictationLive } from '../dictation/use-mobile-dictation-live'
 import { useThemedStyles } from '../theme/themed-styles'
 import { HostUpdateNotice } from '../host-update-notice/HostUpdateNotice'
-import { createdSetupNeedsNewerHost } from '../new-workspace/creation/created-worktree-setup-review'
 
 export function MobileSessionContentRow({ controller }: { controller: MobileSessionController }) {
   const colors = useMobileColors()
@@ -48,7 +47,7 @@ export function MobileSessionContentRow({ controller }: { controller: MobileSess
   return (
     <View style={styles.sessionContentRow} onLayout={handleSessionContentRowLayout}>
       <View ref={swipeOpensSidebar} style={styles.sessionContentMain}>
-        {createWarning && createdSetupNeedsNewerHost(createWarning, t) ? (
+        {createWarning.setupUpdate ? (
           <View style={styles.createWarningNotice}>
             <View style={styles.createWarningNoticeRow}>
               <HostUpdateNotice
@@ -59,33 +58,26 @@ export function MobileSessionContentRow({ controller }: { controller: MobileSess
                 )}
               />
             </View>
-            <Pressable
-              style={({ pressed }) => [styles.createWarningDismiss, pressed && pressedStyle]}
-              onPress={() => setCreateWarningState(dismissMobileSessionCreateWarningState)}
-              accessibilityLabel={t(
-                'session.contentRow.dismissCreationWarning',
-                'Dismiss workspace creation warning'
-              )}
-              hitSlop={8}
-            >
-              <X size={16} color={colors.textMuted} strokeWidth={2.2} />
-            </Pressable>
+            <CreateWarningDismiss
+              onPress={() =>
+                setCreateWarningState((current) =>
+                  dismissMobileSessionCreateWarningState(current, 'setupUpdate')
+                )
+              }
+            />
           </View>
-        ) : createWarning ? (
+        ) : null}
+        {createWarning.text ? (
           <View style={styles.createWarningBanner}>
             <AlertTriangle size={16} color={colors.statusAmber} strokeWidth={2.2} />
-            <Text style={styles.createWarningText}>{createWarning}</Text>
-            <Pressable
-              style={({ pressed }) => [styles.createWarningDismiss, pressed && pressedStyle]}
-              onPress={() => setCreateWarningState(dismissMobileSessionCreateWarningState)}
-              accessibilityLabel={t(
-                'session.contentRow.dismissCreationWarning',
-                'Dismiss workspace creation warning'
-              )}
-              hitSlop={8}
-            >
-              <X size={16} color={colors.textMuted} strokeWidth={2.2} />
-            </Pressable>
+            <Text style={styles.createWarningText}>{createWarning.text}</Text>
+            <CreateWarningDismiss
+              onPress={() =>
+                setCreateWarningState((current) =>
+                  dismissMobileSessionCreateWarningState(current, 'text')
+                )
+              }
+            />
           </View>
         ) : null}
         <MobileDictationLiveContext.Provider value={dictationLive}>
@@ -105,5 +97,24 @@ export function MobileSessionContentRow({ controller }: { controller: MobileSess
         />
       )}
     </View>
+  )
+}
+
+function CreateWarningDismiss(props: { onPress: () => void }) {
+  const colors = useMobileColors()
+  const styles = useThemedStyles(stylesSheet)
+  const t = useMobileTranslation()
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.createWarningDismiss, pressed && pressedStyle]}
+      onPress={props.onPress}
+      accessibilityLabel={t(
+        'session.contentRow.dismissCreationWarning',
+        'Dismiss workspace creation warning'
+      )}
+      hitSlop={8}
+    >
+      <X size={16} color={colors.textMuted} strokeWidth={2.2} />
+    </Pressable>
   )
 }
