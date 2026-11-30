@@ -1,5 +1,8 @@
 import type { KeybindingContext } from '../../../../../shared/keybindings/types'
-import { selectRenderedWorkspaceId } from '@/store/slices/teammate-view/teammate-view-slice'
+import {
+  selectRenderedWorkspaceId,
+  selectViewingTeammate
+} from '@/store/slices/teammate-view/teammate-view-slice'
 import {
   toVisibleTabType,
   type Tab
@@ -58,10 +61,6 @@ export type WorkspaceTabCommand =
   | { type: 'move'; direction: -1 | 1; floatingPanelOwned?: boolean }
 
 type TabState = ReturnType<typeof useAppStore.getState>
-
-function isViewingTeammate(state: TabState): boolean {
-  return selectRenderedWorkspaceId(state) !== state.activeWorktreeId
-}
 
 function hasFocusedGroup(state: TabState, worktreeId: string): boolean {
   const groupId = state.activeGroupIdByWorktree?.[worktreeId]
@@ -185,7 +184,7 @@ export function dispatchWorkspaceTabCommand(command: WorkspaceTabCommand): boole
       if (isFloatingWorkspacePanelFocused()) {
         return false
       }
-      if (!isViewingTeammate(state) && closeFocusedSplitLanding(state)) {
+      if (!selectViewingTeammate(state) && closeFocusedSplitLanding(state)) {
         return true
       }
     }
@@ -255,7 +254,7 @@ export function dispatchWorkspaceTabCommand(command: WorkspaceTabCommand): boole
   }
   // Switching and moving act on the Home's own tabs, hidden behind a teammate's view: none while it shows.
   if (
-    isViewingTeammate(state) &&
+    selectViewingTeammate(state) &&
     !command.floatingPanelOwned &&
     !isFloatingWorkspacePanelFocused()
   ) {

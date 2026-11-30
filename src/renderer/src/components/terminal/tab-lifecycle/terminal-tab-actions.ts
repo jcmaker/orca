@@ -3,6 +3,8 @@ import {
   retireTerminalNoticeLifetime
 } from '../../terminal-pane/provider-notices/terminal-notice-lifetime'
 import { useAppStore } from '@/store'
+import { isPersonWorkspaceKey } from '../../../../../shared/workspace/identity/person-workspace-key'
+import { closeViewedTeammateTab } from '@/runtime/teammate-view/teammate-view-close'
 import { closeWebRuntimeSessionTab } from '@/runtime/web-session-tabs-sync/actions/web-runtime-session-tab-lifecycle'
 import { isWebRuntimeSessionActive } from '@/runtime/web-session-tabs-sync/identity/web-runtime-session-environment'
 import { toHostSessionTabId } from '../../../../../shared/workspace-layout/terminal-surface-id'
@@ -91,6 +93,17 @@ export function closeTerminalTab(tabId: string, options: CloseTerminalTabOptions
     return
   }
   const { worktreeId: owningWorktreeId, terminalTabId } = target
+  // A viewed teammate's terminal closes in their list on the host, which then drops it from the
+  // view; this window's close, its prompts and its PTY rules never run for it.
+  if (isPersonWorkspaceKey(owningWorktreeId)) {
+    const tab = state.unifiedTabsByWorktree[owningWorktreeId]?.find(
+      (entry) => entry.contentType === 'terminal' && entry.entityId === terminalTabId
+    )
+    if (tab && options.reason !== undefined && options.reason !== 'pty-exit') {
+      closeViewedTeammateTab(owningWorktreeId, tab)
+    }
+    return
+  }
   // Unrouted closes still prune and record locally; unproven-host PTY teardown fails closed independently.
   const worktreeRoute = resolveTerminalCloseRoute(state, owningWorktreeId, terminalTabId)
 

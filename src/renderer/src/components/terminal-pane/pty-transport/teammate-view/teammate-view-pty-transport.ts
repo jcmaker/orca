@@ -3,7 +3,10 @@
 // the first key typed claims this pane's size (the paired-terminal rule), and leaving releases it.
 import { translate } from '@/i18n/i18n'
 import { isDrivingInputKind } from '../../../../../../shared/terminal/input/terminal-input-kind'
-import type { TerminalPreviewSnapshot } from '../../../../../../shared/terminal/replay/terminal-preview'
+import {
+  TERMINAL_PREVIEW_RESYNC_RETRY_MS,
+  type TerminalPreviewSnapshot
+} from '../../../../../../shared/terminal/replay/terminal-preview'
 import type { PtyTransport } from '../pty-transport-types'
 
 const notRunning = (): string =>
@@ -24,6 +27,7 @@ export function createTeammateViewPtyTransport(): PtyTransport {
   let size: { cols: number; rows: number } | null = null
   let generation = 0
   let stopData: (() => void) | null = null
+  let retry: ReturnType<typeof setTimeout> | null = null
 
   const claimSize = (): void => {
     if (ptyId && claimed && size) {
@@ -34,7 +38,7 @@ export function createTeammateViewPtyTransport(): PtyTransport {
   const open = (id: string): void => {
     const current = ++generation
     void api.connect(id, { scrollbackRows: 1000 }).then(
-      ({ snapshot, replay }) => {
+      ({ snapshot, replay, resyncRequired }) => {
         if (current !== generation) {
           return
         }
@@ -58,6 +62,16 @@ export function createTeammateViewPtyTransport(): PtyTransport {
           connected = true
           callbacks.onConnect?.()
         }
+        // Output overflowed the capture and main sends nothing more until read again, as a busy
+        // agent's screen does: read again shortly.
+        if (resyncRequired && !retry) {
+          retry = setTimeout(() => {
+            retry = null
+            if (current === generation) {
+              open(id)
+            }
+          }, TERMINAL_PREVIEW_RESYNC_RETRY_MS)
+        }
       },
       () => {
         if (current === generation) {
@@ -69,6 +83,10 @@ export function createTeammateViewPtyTransport(): PtyTransport {
 
   const release = (): void => {
     generation += 1
+    if (retry) {
+      clearTimeout(retry)
+      retry = null
+    }
     stopData?.()
     stopData = null
     if (ptyId) {

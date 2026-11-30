@@ -62,6 +62,15 @@ export function closeViewedTeammatePage(view: PersonWorkspaceKey, browserPageId:
   }
 }
 
+/** One pane of a split terminal of theirs: the wire names it `<tab>::<leaf>`. */
+export function closeViewedTeammatePane(
+  view: PersonWorkspaceKey,
+  terminalTabId: string,
+  leafId: string
+): void {
+  closeInTheirList(view, `${toHostSessionTabId(terminalTabId)}::${leafId}`)
+}
+
 function closeInTheirList(view: PersonWorkspaceKey, tabId: string): void {
   const ref = parsePersonWorkspaceKey(view)
   const home = homeOfPersonWorkspace(view)

@@ -5,6 +5,7 @@ import { keybindingMatchesAction } from '../../../../../shared/keybindings/match
 import type { KeybindingActionId } from '../../../../../shared/keybindings/types'
 import { matchesRecentTabSwitcherChord } from '../../../../../shared/keybindings/window-shortcut-policy'
 import { useAppStore } from '../../../store/index'
+import { selectViewingTeammate } from '@/store/slices/teammate-view/teammate-view-slice'
 import {
   handleEmptyFloatingWorkspacePanelCloseShortcut,
   isFloatingWorkspaceKeyTarget
@@ -215,7 +216,10 @@ export function handleTerminalWorkspaceKeyDown(
   if (!event.repeat && matchShortcut('tab.closeAll')) {
     event.preventDefault()
     notifyTerminalCapture('tab.closeAll')
-    handleCloseAllFiles()
+    // The Home's editors are hidden behind a teammate's view: none close from here.
+    if (!selectViewingTeammate(useAppStore.getState())) {
+      handleCloseAllFiles()
+    }
     return
   }
   if (

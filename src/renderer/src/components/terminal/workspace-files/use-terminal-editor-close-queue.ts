@@ -14,6 +14,7 @@ import {
 } from '@/store/slices/editor/tabs/workspace-editor-files'
 import { editorViewTab } from '@/store/slices/editor/tabs/editor-view-placement'
 import { selectWorkspaceSurface } from '@/lib/workspace/activation/workspace-surface-reveal'
+import { isPersonWorkspaceKey } from '../../../../../shared/workspace/identity/person-workspace-key'
 import type { TerminalEditorCloseFoundation } from './use-terminal-editor-close-foundation'
 
 export function useTerminalEditorCloseQueue(controller: TerminalEditorCloseFoundation) {
@@ -118,7 +119,13 @@ export function useTerminalEditorCloseQueue(controller: TerminalEditorCloseFound
       const tabId = closeTabIds.current.get(nextFileId)
       const tab = tabId ? editorCloseTarget(state, tabId).tab : undefined
       const workspaceId = tab?.worktreeId ?? file?.worktreeId ?? state.activeWorktreeId
-      if (workspaceId && workspaceId !== state.activeWorktreeId) {
+      // A viewed teammate's file is already on screen in place of the Home; selecting its
+      // workspace would make the owner's active workspace theirs.
+      if (
+        workspaceId &&
+        workspaceId !== state.activeWorktreeId &&
+        !isPersonWorkspaceKey(workspaceId)
+      ) {
         selectWorkspaceSurface(state, workspaceId)
       }
       if (tab) {

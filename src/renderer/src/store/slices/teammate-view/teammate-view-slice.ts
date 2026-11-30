@@ -41,6 +41,13 @@ export function selectRenderedWorkspaceId(
   return active ? (state.teammateViewByHome[active] ?? active) : null
 }
 
+/** Whether the main area shows a teammate's workspace in place of the active one. */
+export function selectViewingTeammate(
+  state: Pick<AppState, 'activeWorktreeId' | 'teammateViewByHome'>
+): boolean {
+  return selectRenderedWorkspaceId(state) !== state.activeWorktreeId
+}
+
 /** Whether a tab is one drawn from a viewed teammate's workspace: theirs to name, never this window's. */
 export function isViewedTeammateTab(
   state: Pick<AppState, 'tabsByWorktree' | 'unifiedTabsByWorktree'>,

@@ -1,4 +1,6 @@
 import { captureTerminalPaneNoticeRetirement } from '../../mounting/terminal-pane-notice-retirement'
+import { isPersonWorkspaceKey } from '../../../../../../shared/workspace/identity/person-workspace-key'
+import { closeViewedTeammatePane } from '@/runtime/teammate-view/teammate-view-close'
 import { useTerminalSelectionSearch } from '../../search/use-terminal-selection-search'
 import { useCallback, useEffect, useRef } from 'react'
 import { onActiveTerminalPaneCloseRequest } from './request-active-terminal-pane-close'
@@ -112,6 +114,13 @@ export function useTerminalPaneCloseActions(controller: TerminalPaneBindingContr
         return
       }
       const leafId = manager.getLeafId(paneId)
+      // A pane of a viewed teammate's split closes in their list; their frame then drops it here.
+      if (isPersonWorkspaceKey(worktreeId)) {
+        if (leafId) {
+          closeViewedTeammatePane(worktreeId, tabId, leafId)
+        }
+        return
+      }
       const transport = paneTransportsRef.current.get(paneId)
       const retireNotice = leafId
         ? captureTerminalPaneNoticeRetirement({
