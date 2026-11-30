@@ -53,6 +53,57 @@ function readDefaultPaneFit(
 
 // Content area minus a lone group's body (its tab row and border), last seen on a single-group workspace.
 let singleGroupBodyInset: { width: number; height: number } | null = null
+let cachedGridSizes: { cacheKey: string; value: TerminalGroupGridSizes | undefined } | null = null
+let activeWorkbenchGridSizeObservers = 0
+
+export type TerminalGridSizeSettings = {
+  terminalFontSize?: number
+  terminalFontFamily?: string
+  terminalLineHeight?: number
+  terminalFontWeight?: number | string
+  terminalScrollbackRows?: number
+}
+
+function terminalGridSizeCacheKey(
+  defaultFontSize: number,
+  settings?: TerminalGridSizeSettings | null
+): string {
+  const dpr = typeof window !== 'undefined' ? window.devicePixelRatio : 1
+  return `${defaultFontSize}|${settings?.terminalFontFamily ?? ''}|${settings?.terminalLineHeight ?? ''}|${settings?.terminalFontWeight ?? ''}|${settings?.terminalScrollbackRows ?? ''}|${dpr}`
+}
+
+/** Mark cached DOM grid measurements stale after layout resize, mount/unmount, or font change. */
+export function invalidateTerminalGroupGridSizes(): void {
+  cachedGridSizes = null
+}
+
+/** Track active workbench ResizeObservers so syncRuntimeGraph avoids forced layout reads when observed. */
+export function trackTerminalGroupGridSizeObserver(delta: 1 | -1, insideWorkbench = true): void {
+  if (insideWorkbench) {
+    activeWorkbenchGridSizeObservers = Math.max(0, activeWorkbenchGridSizeObservers + delta)
+  }
+  cachedGridSizes = null
+}
+
+/** Cached grid-size lookup for high-frequency graph syncs; bypasses forced DOM reflow when observed and clean. */
+export function getCachedTerminalGroupGridSizes(
+  defaultFontSize: number,
+  settings?: TerminalGridSizeSettings | null
+): TerminalGroupGridSizes | undefined {
+  const cacheKey = terminalGridSizeCacheKey(defaultFontSize, settings)
+  if (
+    activeWorkbenchGridSizeObservers > 0 &&
+    cachedGridSizes !== null &&
+    cachedGridSizes.cacheKey === cacheKey
+  ) {
+    return cachedGridSizes.value
+  }
+  const value = measureTerminalGroupGridSizes(defaultFontSize)
+  if (activeWorkbenchGridSizeObservers > 0 && value !== undefined) {
+    cachedGridSizes = { cacheKey, value }
+  }
+  return value
+}
 
 export type TerminalGroupGridSizes = {
   groups: Record<string, GridSize>

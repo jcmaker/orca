@@ -5,6 +5,7 @@ import type { ExecutionHostId } from '../../../../../shared/execution-host/execu
 import { useAppStore } from '@/store/index'
 import { getStructuredAgentSessionTabs } from '@/components/native-chat/session/status/structured-agent-session-tabs'
 import {
+  sameStructuredAgentSessionOwnerInputs,
   structuredAgentSessionOwnerInputs,
   structuredAgentSessionTargetForHost
 } from '../session-ownership/structured-agent-session-owner'
@@ -18,24 +19,44 @@ import { isUnifiedTabOwnedByWorktree } from '@/lib/workspace/ownership/unified-t
 import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
 import type { Worktree } from '../../../../../shared/worktree/types'
 
+type NamingFeedStamp = { feed: unknown; revision: number }
+
 const listeners = new Set<() => void>()
 let snapshot: StructuredChatTabNames = new Map()
 let inputs: unknown[] = []
-let nameMaps = new Map<ExecutionHostId, unknown>()
+let namingStates = new Map<ExecutionHostId, NamingFeedStamp>()
 let stopObserving: (() => void) | undefined
+
+function sameNamingStates(
+  left: ReadonlyMap<ExecutionHostId, NamingFeedStamp>,
+  right: ReadonlyMap<ExecutionHostId, NamingFeedStamp>
+): boolean {
+  if (left.size !== right.size) {
+    return false
+  }
+  for (const [owner, stamp] of left) {
+    const other = right.get(owner)
+    if (!other || other.feed !== stamp.feed || other.revision !== stamp.revision) {
+      return false
+    }
+  }
+  return true
+}
+
 export function getStructuredChatTabNames(): StructuredChatTabNames {
   const state = useAppStore.getState()
   // The chat list keeps its identity across terminal title and focus writes, so those skip the rescan.
   const chats = getStructuredAgentSessionTabs(state.unifiedTabsByWorktree)
   const nextInputs = [chats, ...structuredAgentSessionOwnerInputs(state)]
-  const nextMaps = new Map<ExecutionHostId, unknown>()
-  for (const owner of nameMaps.keys()) {
+  const nextStates = new Map<ExecutionHostId, NamingFeedStamp>()
+  for (const owner of namingStates.keys()) {
     const target = structuredAgentSessionTargetForHost(owner)
     if (target) {
-      nextMaps.set(owner, getStructuredAgentSessionStatusFeed(target).getNamingSnapshot())
+      const feed = getStructuredAgentSessionStatusFeed(target)
+      nextStates.set(owner, { feed, revision: feed.getNamingRevision() })
     }
   }
-  if (shallow(inputs, nextInputs) && shallow(nameMaps, nextMaps)) {
+  if (shallow(inputs, nextInputs) && sameNamingStates(namingStates, nextStates)) {
     return snapshot
   }
   const next = new Map(
@@ -43,19 +64,20 @@ export function getStructuredChatTabNames(): StructuredChatTabNames {
       const value = resolveStructuredChatTabName(tab, state)
       const target = structuredAgentSessionTargetForHost(value.owner)
       if (value.owner && target) {
-        nextMaps.set(value.owner, getStructuredAgentSessionStatusFeed(target).getNamingSnapshot())
+        const feed = getStructuredAgentSessionStatusFeed(target)
+        nextStates.set(value.owner, { feed, revision: feed.getNamingRevision() })
       }
       return [tab, value] as const
     })
   )
   const owners = new Set([...next.values()].map((value) => value.owner))
-  for (const owner of nextMaps.keys()) {
+  for (const owner of nextStates.keys()) {
     if (!owners.has(owner)) {
-      nextMaps.delete(owner)
+      nextStates.delete(owner)
     }
   }
   inputs = nextInputs
-  nameMaps = nextMaps
+  namingStates = nextStates
   if (
     next.size !== snapshot.size ||
     [...next].some(([tab, value]) => {
@@ -97,11 +119,11 @@ function observe(): () => void {
         continue
       }
       const feed = getStructuredAgentSessionStatusFeed(target)
-      let names = feed.getNamingSnapshot()
+      let revision = feed.getNamingRevision()
       const stop = feed.subscribe(() => {
-        const next = feed.getNamingSnapshot()
-        if (names !== next) {
-          names = next
+        const next = feed.getNamingRevision()
+        if (revision !== next) {
+          revision = next
           notice()
         }
       })
@@ -116,10 +138,7 @@ function observe(): () => void {
   const stopStore = useAppStore.subscribe((state, previous) => {
     if (
       state.unifiedTabsByWorktree !== previous.unifiedTabsByWorktree ||
-      !shallow(
-        structuredAgentSessionOwnerInputs(state),
-        structuredAgentSessionOwnerInputs(previous)
-      )
+      !sameStructuredAgentSessionOwnerInputs(state, previous)
     ) {
       reconcile()
     }
