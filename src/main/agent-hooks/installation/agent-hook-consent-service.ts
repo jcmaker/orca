@@ -35,7 +35,9 @@ function readOwnStatus(agent: AgentHookTarget): AgentHookInstallStatus[] {
 }
 
 export type ConsentServiceStore = {
-  getSettings: () => GlobalSettings
+  getSettings: () => Partial<
+    Pick<GlobalSettings, 'agentStatusHooksEnabled' | 'agentHookConsent' | 'disabledTuiAgents'>
+  >
   updateSettings: (
     updates: Partial<GlobalSettings>,
     options?: { notifyListeners?: boolean }
