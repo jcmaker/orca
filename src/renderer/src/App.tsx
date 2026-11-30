@@ -22,6 +22,7 @@ import {
   WINDOW_CONTROLS_HEIGHT,
   WINDOW_CONTROLS_WIDTH,
   hasCustomTitleBar,
+  hasMacTrafficLights,
   supportsLinuxTilingWindowMode
 } from './app-shell/chrome/app-window-chrome'
 import { useAppChromeLayout } from './app-shell/chrome/use-app-chrome-layout'
@@ -103,6 +104,7 @@ function App(): React.JSX.Element {
       ref={setAppRootNode}
       className="app-layout"
       data-linux-tiling-window-mode={tilingWindowMode || undefined}
+      data-mac-native-fullscreen={(hasMacTrafficLights && layout.isFullScreen) || undefined}
       style={layoutStyle}
     >
       <TooltipProvider>
