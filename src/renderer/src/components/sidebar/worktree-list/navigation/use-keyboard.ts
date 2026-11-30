@@ -8,6 +8,7 @@ import { getWorktreeExecutionHostId } from '../../../../../../shared/execution-h
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { keybindingMatchesAction } from '../../../../../../shared/keybindings/matching'
+import { canRunActionOnCurrentSurface } from '@/lib/workspace/surface/current-workspace-surface'
 import type { HostSectionRow } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
 import type { PinnedWorktreeDisplayPolicy } from '../../../../../../shared/sidebar-list/row-types'
 import type { LastActiveCycleWorkspace, SidebarWorkspacePreview } from './worktree-keyboard-cycle'
@@ -188,9 +189,7 @@ export function useWorktreeListKeyboardNavigation(args: {
   )
 
   useEffect(() => {
-    const endListNavigation = () => {
-      scrollRef.current?.removeAttribute('data-keyboard-navigation')
-    }
+    const endListNavigation = () => scrollRef.current?.removeAttribute('data-keyboard-navigation')
     const handleKeyDown = (e: KeyboardEvent) => {
       // Why the rail check: a rail page hides the list (still mounted); its shortcuts must not act on hidden rows.
       if (e.defaultPrevented || e.isComposing || activeModal !== 'none' || listHiddenByRailPage()) {
@@ -215,12 +214,14 @@ export function useWorktreeListKeyboardNavigation(args: {
           : null
       const directionAction = direction === 'up' ? 'worktree.navigateUp' : 'worktree.navigateDown'
       if (direction && !textFieldClaimsActionKey(e, directionAction) && !hasVisibleOverlay()) {
-        endListNavigation()
-        markDirectScrollInput()
-        navigateWorktree(direction, e.repeat)
         e.preventDefault()
         // Why: a user-bound chord fired from a field must not also reach the field's own handler.
         e.stopPropagation()
+        if (canRunActionOnCurrentSurface(useAppStore.getState(), directionAction)) {
+          endListNavigation()
+          markDirectScrollInput()
+          navigateWorktree(direction, e.repeat)
+        }
       }
     }
 

@@ -8,6 +8,8 @@ import {
 } from '../../../../../../shared/keybindings/modifier-double-tap-detector'
 import { textInputOwnsComposition } from '../../../../../../shared/keybindings/text-input-shortcut-policy'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
+import { canRunActionOnCurrentSurface } from '@/lib/workspace/surface/current-workspace-surface'
+import { useAppStore } from '@/store/index'
 import {
   runWorktreeContextMenuDeleteIntent,
   type WorktreeContextMenuDeleteIntent
@@ -55,6 +57,11 @@ export function useSidebarWorkspaceDeleteKeyboard({
         return false
       }
       if (e.repeat) {
+        e.preventDefault()
+        e.stopPropagation()
+        return true
+      }
+      if (!canRunActionOnCurrentSurface(useAppStore.getState(), 'workspace.delete')) {
         e.preventDefault()
         e.stopPropagation()
         return true

@@ -39,6 +39,7 @@ import { useAppShortcutActions } from './use-app-shortcut-actions'
 import type { AppChromeLayout } from '../../app-shell/chrome/use-app-chrome-layout'
 import type { FloatingWorkspacePanelState } from '../../components/floating-terminal/workspace/use-floating-workspace-panel'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
+import { canRunActionOnCurrentSurface } from '@/lib/workspace/surface/current-workspace-surface'
 import { textInputOwnsComposition } from '../../../../shared/keybindings/text-input-shortcut-policy'
 import { isAgentTerminalPreviewTarget } from '../../components/dashboard/terminal-preview/agent-terminal-preview-target'
 
@@ -215,6 +216,9 @@ export function useGlobalKeybindings(args: {
         )
         if (pluginCommand) {
           input.preventDefault()
+          if (!canRunActionOnCurrentSurface(useAppStore.getState(), 'plugin:command')) {
+            return
+          }
           void executePluginCommand(pluginCommand, 'plugin-keybinding').catch(() => {
             toast.error(
               translate('auto.App.pluginCommandFailed', 'Could not run the plugin command.')
@@ -245,11 +249,14 @@ export function useGlobalKeybindings(args: {
       }
 
       // Run this unbound alias after built-ins; claim it only when unsent review notes exist.
-      if (canRevealRightSidebar && matchAppShortcut('sourceControl.sendReviewNotes')) {
-        if (actions.openDiffNotesSendMenuForActiveWorktree()) {
-          input.preventDefault()
-          notifyTerminalCapture('sourceControl.sendReviewNotes')
-        }
+      if (
+        canRevealRightSidebar &&
+        matchAppShortcut('sourceControl.sendReviewNotes') &&
+        canRunActionOnCurrentSurface(useAppStore.getState(), 'sourceControl.sendReviewNotes') &&
+        actions.openDiffNotesSendMenuForActiveWorktree()
+      ) {
+        input.preventDefault()
+        notifyTerminalCapture('sourceControl.sendReviewNotes')
       }
     }
 

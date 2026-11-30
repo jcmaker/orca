@@ -3,7 +3,7 @@ import {
   retireTerminalNoticeLifetime
 } from '../../terminal-pane/provider-notices/terminal-notice-lifetime'
 import { useAppStore } from '@/store'
-import { isPersonWorkspaceKey } from '../../../../../shared/workspace/identity/person-workspace-key'
+import { resolveWorkspaceSurfaceForWorktree } from '@/lib/workspace/surface/current-workspace-surface'
 import { closeViewedTeammateTab } from '@/runtime/teammate-view/teammate-view-close'
 import { closeWebRuntimeSessionTab } from '@/runtime/web-session-tabs-sync/actions/web-runtime-session-tab-lifecycle'
 import { isWebRuntimeSessionActive } from '@/runtime/web-session-tabs-sync/identity/web-runtime-session-environment'
@@ -93,14 +93,14 @@ export function closeTerminalTab(tabId: string, options: CloseTerminalTabOptions
     return
   }
   const { worktreeId: owningWorktreeId, terminalTabId } = target
-  // A viewed teammate's terminal closes in their list on the host, which then drops it from the
-  // view; this window's close, its prompts and its PTY rules never run for it.
-  if (isPersonWorkspaceKey(owningWorktreeId)) {
-    const tab = state.unifiedTabsByWorktree[owningWorktreeId]?.find(
+  const surface = resolveWorkspaceSurfaceForWorktree(owningWorktreeId)
+  // A viewed teammate's terminal closes in their list on user intent only; prompts and PTY rules never run.
+  if (surface.kind === 'teammate-view') {
+    const tab = state.unifiedTabsByWorktree[surface.viewWorktreeId]?.find(
       (entry) => entry.contentType === 'terminal' && entry.entityId === terminalTabId
     )
-    if (tab && options.reason !== undefined && options.reason !== 'pty-exit') {
-      closeViewedTeammateTab(owningWorktreeId, tab)
+    if (tab && options.reason === 'user') {
+      closeViewedTeammateTab(surface.viewWorktreeId, tab)
     }
     return
   }

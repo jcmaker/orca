@@ -15,7 +15,9 @@ function previewApi() {
     fit: vi.fn(async () => undefined),
     ack: vi.fn(async () => undefined),
     unsubscribe: vi.fn(async () => undefined),
-    onData: vi.fn(() => () => undefined)
+    onData: vi.fn(
+      (_listener: (payload: { type: 'resync'; ptyId: string }) => void) => () => undefined
+    )
   }
 }
 
@@ -79,6 +81,49 @@ describe("a teammate's terminal in the owner's view", () => {
       transport.detach?.()
       await vi.advanceTimersByTimeAsync(TERMINAL_PREVIEW_RESYNC_RETRY_MS * 2)
       expect(api.connect).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps retrying when a resync event arrives during a pending resyncRequired retry', async () => {
+    vi.useFakeTimers()
+    try {
+      const api = previewApi()
+      const dataListeners: ((payload: { type: 'resync'; ptyId: string }) => void)[] = []
+      api.onData.mockImplementation((listener) => {
+        dataListeners.push(listener)
+        return () => undefined
+      })
+      api.connect
+        .mockResolvedValueOnce({
+          snapshot: { data: '$ ', cols: 80, rows: 24 },
+          replay: [],
+          resyncRequired: true
+        })
+        .mockResolvedValueOnce({
+          snapshot: { data: '$ ', cols: 80, rows: 24 },
+          replay: [],
+          resyncRequired: true
+        })
+        .mockResolvedValueOnce({
+          snapshot: { data: '$ ok', cols: 80, rows: 24 },
+          replay: []
+        })
+      vi.stubGlobal('window', { api: { terminalPreview: api } })
+      const transport = createTeammateViewPtyTransport()
+      transport.attach({ existingPtyId: 'pty-9', cols: 120, rows: 40, callbacks: {} })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(api.connect).toHaveBeenCalledTimes(1)
+
+      // Resync event arrives before the first retry fires, and its connect also needs a resync.
+      dataListeners[0]?.({ type: 'resync', ptyId: 'pty-9' })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(api.connect).toHaveBeenCalledTimes(2)
+
+      await vi.advanceTimersByTimeAsync(TERMINAL_PREVIEW_RESYNC_RETRY_MS)
+      expect(api.connect).toHaveBeenCalledTimes(3)
+      transport.detach?.()
     } finally {
       vi.useRealTimers()
     }

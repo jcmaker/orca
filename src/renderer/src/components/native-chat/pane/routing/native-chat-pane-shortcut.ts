@@ -1,5 +1,7 @@
 import type { KeyboardEvent } from 'react'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
+import { canRunActionOnCurrentSurface } from '@/lib/workspace/surface/current-workspace-surface'
+import { useAppStore } from '@/store/index'
 import { keybindingMatchesAction } from '../../../../../../shared/keybindings/matching'
 import type {
   KeybindingInput,
@@ -59,7 +61,21 @@ export function handleNativeChatPaneShortcut(
   const shortcut = event.repeat
     ? null
     : matchNativeChatPaneShortcut(event, getShortcutPlatform(), keybindings)
-  if (!shortcut || !actions || !runNativeChatTerminalPaneShortcut(shortcut, actions)) {
+  if (!shortcut || !actions) {
+    return false
+  }
+  const actionId =
+    shortcut === 'right'
+      ? 'terminal.splitRight'
+      : shortcut === 'down'
+        ? 'terminal.splitDown'
+        : 'terminal.equalizePaneSizes'
+  if (!canRunActionOnCurrentSurface(useAppStore.getState(), actionId)) {
+    event.preventDefault()
+    event.stopPropagation()
+    return true
+  }
+  if (!runNativeChatTerminalPaneShortcut(shortcut, actions)) {
     return false
   }
   event.preventDefault()

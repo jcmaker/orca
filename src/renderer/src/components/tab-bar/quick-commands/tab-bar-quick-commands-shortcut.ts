@@ -9,6 +9,7 @@ import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { TOGGLE_QUICK_COMMANDS_MENU_EVENT } from '@/lib/terminal/quick-commands/quick-commands-menu-events'
 import { useAppStore } from '@/store/index'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
+import { canRunActionOnCurrentSurface } from '@/lib/workspace/surface/current-workspace-surface'
 
 type UseTabBarQuickCommandsShortcutParams = {
   isFocused: boolean
@@ -59,6 +60,9 @@ export function useTabBarQuickCommandsShortcut({
     const toggleMenu = (e: KeyboardEvent): void => {
       e.preventDefault()
       e.stopImmediatePropagation()
+      if (!canRunActionOnCurrentSurface(useAppStore.getState(), 'tab.openQuickCommandsMenu')) {
+        return
+      }
       onOpenChange(!menuOpen)
     }
     const onKeyDown = (e: KeyboardEvent): void => {
@@ -139,6 +143,9 @@ export function useTabBarQuickCommandsShortcut({
       return
     }
     const onToggleQuickCommandsMenu = (): void => {
+      if (!canRunActionOnCurrentSurface(useAppStore.getState(), 'tab.openQuickCommandsMenu')) {
+        return
+      }
       onOpenChange(!menuOpen)
     }
     window.addEventListener(TOGGLE_QUICK_COMMANDS_MENU_EVENT, onToggleQuickCommandsMenu)

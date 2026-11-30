@@ -2,6 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { FileText, GitGraph, GitCompare, Globe2, TerminalSquare } from 'lucide-react'
 import { useAppStore } from '../../../store/index'
+import {
+  resolveCurrentWorkspaceSurface,
+  resolveWorkspaceSurfaceForWorktree
+} from '@/lib/workspace/surface/current-workspace-surface'
 import { activateCyclableTab } from '../../../lib/workspace/tabs/ipc-tab-switch'
 import { getShortcutPlatform } from '../../../lib/keyboard/shortcut-platform'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
@@ -69,11 +73,17 @@ export default function RecentTabSwitcher(): React.JSX.Element | null {
     (direction: 1 | -1): void => {
       const store = useAppStore.getState()
       const current = switcherRef.current
-      const targetWorktreeId =
-        current?.targetWorktreeId ??
-        (isFloatingWorkspacePanelFocused() ? FLOATING_TERMINAL_WORKTREE_ID : store.activeWorktreeId)
-      const isFloating = targetWorktreeId === FLOATING_TERMINAL_WORKTREE_ID
-      if ((!isFloating && store.activeView !== 'terminal') || !targetWorktreeId) {
+      const surface = current
+        ? resolveWorkspaceSurfaceForWorktree(current.targetWorktreeId)
+        : resolveCurrentWorkspaceSurface(store, {
+            floatingWorkspaceFocused: isFloatingWorkspacePanelFocused()
+          })
+      if (surface.kind === 'none' || surface.kind === 'teammate-view') {
+        return
+      }
+      const targetWorktreeId = surface.worktreeId
+      const isFloating = surface.kind === 'floating'
+      if (!isFloating && store.activeView !== 'terminal') {
         return
       }
 

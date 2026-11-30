@@ -9,6 +9,7 @@ import { isWebRuntimeSessionActive } from '@/runtime/web-session-tabs-sync/ident
 import { cancelPendingBotThreadOpen } from '@/lib/agent-session/open/bot-thread-open-lifecycle'
 import { displayedTabOrder } from '@/components/bots/bot-home-tab-order'
 import type { HomeBotLookup } from '@/components/tab-bar/model/pinned-home-tab'
+import { canRunActionOnCurrentSurface } from '@/lib/workspace/surface/current-workspace-surface'
 
 type TabNumberShortcutState = Pick<
   AppState,
@@ -20,7 +21,9 @@ type TabNumberShortcutState = Pick<
   | 'settings'
   | 'unifiedTabsByWorktree'
   | 'worktreesByRepo'
->
+> & {
+  teammateViewByHome?: AppState['teammateViewByHome']
+}
 
 export function resolveTabNumberShortcutTarget(
   state: TabNumberShortcutState,
@@ -28,7 +31,12 @@ export function resolveTabNumberShortcutTarget(
   /** Defaults to the bot catalog, as the tab bar reads it. */
   homeBotFor?: HomeBotLookup | null
 ): Tab | null {
-  if (state.activeView !== 'terminal' || state.activeWorktreeId === null || index < 0) {
+  if (
+    state.activeView !== 'terminal' ||
+    state.activeWorktreeId === null ||
+    index < 0 ||
+    !canRunActionOnCurrentSurface(state, 'tab.selectByIndex')
+  ) {
     return null
   }
 

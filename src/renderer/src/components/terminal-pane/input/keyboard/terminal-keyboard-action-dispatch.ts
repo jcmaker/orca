@@ -12,8 +12,47 @@ import {
 } from '@/lib/pane-manager/terminal-scroll/terminal-scroll-intent'
 import type { resolveTerminalShortcutAction as resolveTerminalKeyboardShortcutAction } from './terminal-shortcut-policy'
 import { equalizeTerminalPanes } from '../../layout/ownership/terminal-pane-layout-owner-commands'
+import type { KeybindingActionId } from '../../../../../../shared/keybindings/types'
+import {
+  resolveWorkspaceSurfaceForWorktree,
+  teammateViewPolicyForKeybinding
+} from '@/lib/workspace/surface/current-workspace-surface'
 
 type TerminalShortcutAction = NonNullable<ReturnType<typeof resolveTerminalKeyboardShortcutAction>>
+
+function terminalShortcutActionId(action: TerminalShortcutAction): KeybindingActionId | null {
+  switch (action.type) {
+    case 'selectAll':
+      return 'terminal.selectAll'
+    case 'copySelection':
+      return 'terminal.copySelection'
+    case 'copySessionId':
+      return 'terminal.copySessionId'
+    case 'toggleSearch':
+      return 'terminal.search'
+    case 'clearActivePane':
+      return 'terminal.clear'
+    case 'focusPane':
+      return action.direction === 'next' ? 'terminal.focusNextPane' : 'terminal.focusPreviousPane'
+    case 'equalizePaneSizes':
+      return 'terminal.equalizePaneSizes'
+    case 'toggleExpandActivePane':
+      return 'terminal.expandPane'
+    case 'setTitle':
+      return 'terminal.setTitle'
+    case 'clearPaneTitle':
+      return 'terminal.clearPaneTitle'
+    case 'closeActivePane':
+      return 'terminal.closePane'
+    case 'splitActivePane':
+      return action.direction === 'vertical' ? 'terminal.splitRight' : 'terminal.splitDown'
+    case 'scrollViewport':
+    case 'sendInput':
+    case 'switchInputSource':
+    case 'trackNativeOptionDeadKey':
+      return null
+  }
+}
 
 type ActionDispatchContext = {
   tabId: string
@@ -68,6 +107,18 @@ export function dispatchTerminalShortcutAction(
     getKeyboardSplitTelemetrySource,
     armNativeOnlyShortcut
   } = context
+
+  const surface = resolveWorkspaceSurfaceForWorktree(worktreeId)
+  const actionId = terminalShortcutActionId(action)
+  if (
+    surface.kind === 'teammate-view' &&
+    actionId !== null &&
+    teammateViewPolicyForKeybinding(actionId) === 'noop'
+  ) {
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    return
+  }
 
   if (action.type === 'selectAll') {
     const pane = manager.getActivePane() ?? manager.getPanes()[0]

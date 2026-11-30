@@ -24,6 +24,7 @@ import { isGitRepoKind } from '../../../../shared/repository/repo-kind'
 import { openPluginsSettings } from '@/components/settings/navigation/open-plugins-settings'
 import { resolveActiveTabRenameTarget } from './active-tab-rename-target'
 import { createPluginsSettingsShortcutHandler } from './plugin-settings-shortcut-handler'
+import { canRunActionOnCurrentSurface } from '@/lib/workspace/surface/current-workspace-surface'
 import type {
   KeybindingActionId,
   KeybindingContext,
@@ -99,6 +100,11 @@ export function createAppCommandHandlers(
   const claim = (actionId: KeybindingActionId, run: () => void): boolean => {
     input?.preventDefault()
     if (
+      !canRunActionOnCurrentSurface(useAppStore.getState(), actionId, { floatingWorkspaceFocused })
+    ) {
+      return true
+    }
+    if (
       input &&
       keybindingContext === 'terminal' &&
       (terminalShortcutPolicy ?? 'orca-first') === 'orca-first'
@@ -128,27 +134,22 @@ export function createAppCommandHandlers(
         })
       : false
 
+  const navigateWorktreeHistory = (direction: 'back' | 'forward'): boolean => {
+    const { activeModal } = useAppStore.getState()
+    if (creationLayoutActive || !canNavigateWorktreeHistory({ activeView, activeModal })) {
+      return false
+    }
+    const actionId = direction === 'back' ? 'worktree.history.back' : 'worktree.history.forward'
+    return claim(actionId, () =>
+      direction === 'back'
+        ? useAppStore.getState().goBackWorktree()
+        : useAppStore.getState().goForwardWorktree()
+    )
+  }
+
   return new Map<KeybindingActionId, () => boolean>([
-    [
-      'worktree.history.back',
-      () => {
-        const { activeModal } = useAppStore.getState()
-        if (creationLayoutActive || !canNavigateWorktreeHistory({ activeView, activeModal })) {
-          return false
-        }
-        return claim('worktree.history.back', () => useAppStore.getState().goBackWorktree())
-      }
-    ],
-    [
-      'worktree.history.forward',
-      () => {
-        const { activeModal } = useAppStore.getState()
-        if (creationLayoutActive || !canNavigateWorktreeHistory({ activeView, activeModal })) {
-          return false
-        }
-        return claim('worktree.history.forward', () => useAppStore.getState().goForwardWorktree())
-      }
-    ],
+    ['worktree.history.back', () => navigateWorktreeHistory('back')],
+    ['worktree.history.forward', () => navigateWorktreeHistory('forward')],
     [
       'sidebar.left.toggle',
       () =>

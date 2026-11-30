@@ -35,7 +35,15 @@ export function createTeammateViewPtyTransport(): PtyTransport {
     }
   }
 
+  const clearRetry = (): void => {
+    if (retry) {
+      clearTimeout(retry)
+      retry = null
+    }
+  }
+
   const open = (id: string): void => {
+    clearRetry()
     const current = ++generation
     void api.connect(id, { scrollbackRows: 1000 }).then(
       ({ snapshot, replay, resyncRequired }) => {
@@ -83,10 +91,7 @@ export function createTeammateViewPtyTransport(): PtyTransport {
 
   const release = (): void => {
     generation += 1
-    if (retry) {
-      clearTimeout(retry)
-      retry = null
-    }
+    clearRetry()
     stopData?.()
     stopData = null
     if (ptyId) {

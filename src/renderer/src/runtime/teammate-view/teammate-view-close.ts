@@ -3,10 +3,17 @@
 // through the editor's own prompt, on a close and on leaving their workspace.
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
+import { isBotChatTab } from '@/components/bots/bot-workspace'
 import { requestEditorFileClose } from '@/components/editor/autosave/editor-autosave'
 import { needsSavePromptOnClose } from '@/store/slices/editor/buffers/editor-buffer-close-rule'
 import { isEditorTabContentType } from '@/store/slices/editor/tabs/editor-tab-content-type'
+import {
+  getClientHostedBrowserRowSelection,
+  isClientHostedBrowserRowSelectionLive
+} from '@/runtime/browser/client-hosting/client-hosted-browser-row-state'
+import type { KeybindingContext } from '../../../../shared/keybindings/types'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
+import type { AppState } from '@/store/types'
 import { toHostSessionTabId } from '../../../../shared/workspace-layout/terminal-surface-id'
 import {
   homeOfPersonWorkspace,
@@ -60,6 +67,41 @@ export function closeViewedTeammatePage(view: PersonWorkspaceKey, browserPageId:
   if (tabId) {
     closeInTheirList(view, tabId)
   }
+}
+
+/** Closes the visible target in a viewed teammate's workspace (a selected page row takes priority
+ *  over the group's underlying tab). Returns false when terminal focus owns a pane-level close. */
+export function closeViewedTeammateSurfaceTarget(
+  state: Pick<
+    AppState,
+    'activeGroupIdByWorktree' | 'getActiveTab' | 'groupsByWorktree' | 'unifiedTabsByWorktree'
+  >,
+  view: PersonWorkspaceKey,
+  context?: KeybindingContext
+): boolean {
+  const selection = getClientHostedBrowserRowSelection()
+  const groups = state.groupsByWorktree[view] ?? []
+  const activeGroupId = state.activeGroupIdByWorktree[view]
+  if (
+    selection?.worktreeId === view &&
+    (!activeGroupId || selection.groupId === activeGroupId) &&
+    isClientHostedBrowserRowSelectionLive(selection, groups)
+  ) {
+    closeViewedTeammatePage(view, selection.browserPageId)
+    return true
+  }
+  const tab = state.getActiveTab(view)
+  if (!tab) {
+    return false
+  }
+  if (context === 'terminal' && tab.contentType === 'terminal') {
+    return false
+  }
+  if (isBotChatTab(tab)) {
+    return true
+  }
+  closeViewedTeammateTab(view, tab)
+  return true
 }
 
 /** One pane of a split terminal of theirs: the wire names it `<tab>::<leaf>`. */

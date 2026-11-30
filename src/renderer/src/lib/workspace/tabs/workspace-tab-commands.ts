@@ -1,8 +1,8 @@
 import type { KeybindingContext } from '../../../../../shared/keybindings/types'
 import {
-  selectRenderedWorkspaceId,
-  selectViewingTeammate
-} from '@/store/slices/teammate-view/teammate-view-slice'
+  resolveCurrentWorkspaceSurface,
+  resolveWorkspaceSurfaceForWorktree
+} from '@/lib/workspace/surface/current-workspace-surface'
 import {
   toVisibleTabType,
   type Tab
@@ -32,8 +32,10 @@ import { TOGGLE_FLOATING_TERMINAL_EVENT } from '../../../components/floating-ter
 import { closeWorkspaceBrowserTab } from '../../browser/workspace/workspace-browser-tab-close'
 import { resolveBrowserWorkspaceOwner } from '../../browser/workspace/browser-workspace-source-resolution'
 import { isBotChatTab } from '@/components/bots/bot-workspace'
-import { isPersonWorkspaceKey } from '../../../../../shared/workspace/identity/person-workspace-key'
-import { closeViewedTeammateTab } from '@/runtime/teammate-view/teammate-view-close'
+import {
+  closeViewedTeammateSurfaceTarget,
+  closeViewedTeammateTab
+} from '@/runtime/teammate-view/teammate-view-close'
 import { getActiveTabNavOrder } from '@/lib/workspace/tabs/order/group-tab-order'
 import { reorderTabInGroup } from '@/runtime/workspace-layout/commands/tab-group-layout-owner-commands'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
@@ -110,8 +112,7 @@ function resolveCloseTarget(
     )
     return { worktreeId: owner.worktreeId, tab: tab ?? null, browserWorkspaceId: owner.workspaceId }
   }
-  // A teammate's workspace shown in place of the Home is what a close with no target names.
-  const worktreeId = selectRenderedWorkspaceId(state)
+  const worktreeId = state.activeWorktreeId
   if (!worktreeId) {
     return null
   }
@@ -120,7 +121,6 @@ function resolveCloseTarget(
     return { worktreeId, tab }
   }
   if (
-    worktreeId === state.activeWorktreeId &&
     !hasFocusedGroup(state, worktreeId) &&
     state.activeTabType === 'browser' &&
     state.activeBrowserTabId
@@ -184,7 +184,11 @@ export function dispatchWorkspaceTabCommand(command: WorkspaceTabCommand): boole
       if (isFloatingWorkspacePanelFocused()) {
         return false
       }
-      if (!selectViewingTeammate(state) && closeFocusedSplitLanding(state)) {
+      const surface = resolveCurrentWorkspaceSurface(state)
+      if (surface.kind === 'teammate-view') {
+        return closeViewedTeammateSurfaceTarget(state, surface.viewWorktreeId, command.context)
+      }
+      if (closeFocusedSplitLanding(state)) {
         return true
       }
     }
@@ -215,8 +219,9 @@ export function dispatchWorkspaceTabCommand(command: WorkspaceTabCommand): boole
     if (isBotChatTab(tab)) {
       return true
     }
-    if (isPersonWorkspaceKey(target.worktreeId)) {
-      closeViewedTeammateTab(target.worktreeId, tab)
+    const targetSurface = resolveWorkspaceSurfaceForWorktree(target.worktreeId)
+    if (targetSurface.kind === 'teammate-view') {
+      closeViewedTeammateTab(targetSurface.viewWorktreeId, tab)
       return true
     }
     const commands = createWorkspaceTabCloseCommands({
@@ -252,11 +257,11 @@ export function dispatchWorkspaceTabCommand(command: WorkspaceTabCommand): boole
     }
     return true
   }
-  // Switching and moving act on the Home's own tabs, hidden behind a teammate's view: none while it shows.
+  // Switching and moving resolve the current surface; while viewing a teammate they are no-ops.
+  const floatingPanelOwned = command.floatingPanelOwned || isFloatingWorkspacePanelFocused()
   if (
-    selectViewingTeammate(state) &&
-    !command.floatingPanelOwned &&
-    !isFloatingWorkspacePanelFocused()
+    resolveCurrentWorkspaceSurface(state, { floatingWorkspaceFocused: floatingPanelOwned }).kind ===
+    'teammate-view'
   ) {
     return true
   }
