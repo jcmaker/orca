@@ -58,7 +58,6 @@ export function applyWorktreeUpdates(
       return worktree
     }
 
-    changed = true
     const next = { ...worktree, ...normalizeWorkspaceAttachmentUpdate(worktree, updates) }
     if (updates.displayNameIsPinned !== undefined) {
       next.displayNameMode = updates.displayNameIsPinned ? 'fixed' : 'automatic'
@@ -69,6 +68,20 @@ export function applyWorktreeUpdates(
         next.displayName = automaticName || worktree.displayName
       }
     }
+    const keys = Object.keys(next) as (keyof Worktree)[]
+    let rowChanged = keys.length !== Object.keys(worktree).length
+    if (!rowChanged) {
+      for (const key of keys) {
+        if (!Object.is(worktree[key], next[key])) {
+          rowChanged = true
+          break
+        }
+      }
+    }
+    if (!rowChanged) {
+      return worktree
+    }
+    changed = true
     return next
   })
   if (!changed) {

@@ -17,6 +17,7 @@ import {
 } from '../../../../shared/bots/bot-collapsed-preview'
 import type { Bot } from '../../../../shared/bot-types'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
+import { getFolderWorkspaceHostIdentity } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -31,16 +32,25 @@ import { BotRowContextMenuContent } from './BotRowContextMenu'
 import { botErrorMessage } from './bot-presentation'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import { BotPreviewEdge, BotPreviewPip } from './bot-preview-indicators'
-import { useBotHomeWorkers } from './use-bot-sidebar-arrangement'
+import type { BotHomeWorkersEntry } from './use-bot-sidebar-arrangement'
 import {
   botPreviewFaceStart,
   PREVIEW_TRACK_HEIGHT,
   useBotPreviewScroll
 } from './use-bot-preview-scroll'
 
-export function useBotPreviewFacts(rows: { bot: Bot; home: FolderWorkspace }[]) {
-  const homes = useMemo(() => rows.map(({ home }) => home), [rows])
-  const homeWorkers = useBotHomeWorkers(homes)
+export function useBotPreviewFacts(
+  rows: { bot: Bot; home: FolderWorkspace }[],
+  homeWorkersByHostIdentity: ReadonlyMap<string, BotHomeWorkersEntry>
+) {
+  const homeWorkers = rows.map(
+    ({ home }) =>
+      homeWorkersByHostIdentity.get(getFolderWorkspaceHostIdentity(home)) ?? {
+        own: 'inactive' as const,
+        workers: [],
+        workerStatuses: []
+      }
+  )
   const readItemsAttention = (): string =>
     rows
       .filter(

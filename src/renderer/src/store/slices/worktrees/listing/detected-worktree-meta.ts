@@ -56,8 +56,6 @@ export function applyDetectedWorktreeUpdates(
       if (worktree.id !== worktreeId || !worktreeRowMatchesMetaHost(worktree, executionHostId)) {
         return worktree
       }
-      repoChanged = true
-      changed = true
       const next = { ...worktree, ...normalizeWorkspaceAttachmentUpdate(worktree, updates) }
       if (updates.displayNameIsPinned !== undefined) {
         next.displayNameMode = updates.displayNameIsPinned ? 'fixed' : 'automatic'
@@ -66,6 +64,21 @@ export function applyDetectedWorktreeUpdates(
           next.displayName = automaticName || worktree.displayName
         }
       }
+      const keys = Object.keys(next) as (keyof typeof next)[]
+      let rowChanged = keys.length !== Object.keys(worktree).length
+      if (!rowChanged) {
+        for (const key of keys) {
+          if (!Object.is(worktree[key], next[key])) {
+            rowChanged = true
+            break
+          }
+        }
+      }
+      if (!rowChanged) {
+        return worktree
+      }
+      repoChanged = true
+      changed = true
       return next
     })
     nextByRepo[repoId] = repoChanged ? { ...result, worktrees: nextWorktrees } : result

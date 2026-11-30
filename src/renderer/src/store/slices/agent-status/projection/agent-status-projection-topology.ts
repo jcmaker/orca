@@ -69,6 +69,10 @@ export function stageProjectionTopology(
         : collectOwnKeys(previous?.tabsByWorktree, state.tabsByWorktree)
     for (const owner of owners) {
       const prevOwnerTabs = previous?.tabsByWorktree[owner]
+      const nextOwnerTabs = state.tabsByWorktree[owner]
+      if (prevOwnerTabs === nextOwnerTabs) {
+        continue
+      }
       if (prevOwnerTabs) {
         for (const tab of prevOwnerTabs) {
           if (diff?.kind === 'addressed' && !diff.tabIds.has(tab.id)) {
@@ -80,7 +84,6 @@ export function stageProjectionTopology(
           bindingTabs.add(tab.id)
         }
       }
-      const nextOwnerTabs = state.tabsByWorktree[owner]
       if (nextOwnerTabs) {
         for (const tab of nextOwnerTabs) {
           if (diff?.kind === 'addressed' && !diff.tabIds.has(tab.id)) {
@@ -108,6 +111,9 @@ export function stageProjectionTopology(
     const insertedKeys = new Set<string>()
     for (const owner of owners) {
       const prevUnified = previous?.unifiedTabsByWorktree[owner]
+      if (prevUnified === state.unifiedTabsByWorktree[owner]) {
+        continue
+      }
       if (prevUnified) {
         for (const tab of prevUnified) {
           if (
@@ -127,6 +133,9 @@ export function stageProjectionTopology(
     // Insert after every removal: a chat moved between workspaces keeps its one conversation key.
     for (const owner of owners) {
       const nextUnified = state.unifiedTabsByWorktree[owner]
+      if (nextUnified === previous?.unifiedTabsByWorktree[owner]) {
+        continue
+      }
       if (nextUnified) {
         for (const tab of nextUnified) {
           if (
@@ -162,8 +171,11 @@ export function stageProjectionTopology(
     for (const tab of diff?.kind === 'addressed'
       ? diff.keys
       : collectOwnKeys(previous?.[field], state[field])) {
+      if (state[field][tab] === previous?.[field][tab]) {
+        continue
+      }
       changedTabs.add(tab)
-      if (field !== 'runtimePaneTitlesByTabId' && state[field][tab] !== previous?.[field][tab]) {
+      if (field !== 'runtimePaneTitlesByTabId') {
         bindingTabs.add(tab)
       }
     }
@@ -179,6 +191,9 @@ export function stageProjectionTopology(
     for (const key of diff?.kind === 'addressed'
       ? diff.keys
       : new Set([...Object.keys(previous?.[field] ?? {}), ...Object.keys(state[field] ?? {})])) {
+      if (state[field][key] === previous?.[field][key]) {
+        continue
+      }
       changedKeys.add(key)
       const identity = parseAgentStatusPaneIdentity(key, represented.get(key))
       if (identity) {
@@ -208,6 +223,9 @@ export function stageProjectionTopology(
         ])) {
       const old = previous?.migrationUnsupportedByPtyId[pty],
         current = state.migrationUnsupportedByPtyId[pty]
+      if (old === current) {
+        continue
+      }
       if (old?.paneKey) {
         nextUnsupported.set(old.paneKey, null)
         changedKeys.add(old.paneKey)
