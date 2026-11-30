@@ -78,7 +78,8 @@ export class JournalSqlBackgroundMaintenance {
       this.periodic = true
       // Conversion a storage backoff stopped resumes once it ends, without comparing chats again.
       this.resume ||= this.conversions.resumed()
-      this.reclaim = 1024
+      // Preserve the 1,024 pages (4 MiB) per-minute reclaim budget across batched slices.
+      this.reclaim = 64
       this.wake.abort()
       this.wake = new AbortController()
       this.armPeriodic()

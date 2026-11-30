@@ -1,4 +1,5 @@
 import { journalForkStageEpochs } from './journal-fork-stage-state'
+import { journalPragmaNumber } from './database/journal-database'
 import { settleJournalRetirePending } from './database/journal-retire-pending'
 import type Database from '../../sqlite/sync-database'
 import type { JournalStoredOutputCompaction } from './journal-stored-output-compaction'
@@ -112,13 +113,21 @@ export function pruneJournalDomainRetiredPage(
   return { kind: 'domain-retired', deleted, more: false }
 }
 
-/** One page in the admitted writer transaction, with no checkpoint or alternate admission path. */
+export const JOURNAL_RECLAIM_PAGES_PER_SLICE = 16
+
+/** Reclaim up to a small bounded batch of free pages in one writer transaction so vacuuming large
+ *  freed tails does not pay full SQLite write-transaction + page-1 commit overhead per 4 KiB page. */
 export function reclaimJournalDomainPage(db: Database.Database): JournalDomainMaintenanceResult {
-  const free = Number(db.pragma('freelist_count', { simple: true }))
-  if (free > 0) {
-    db.exec('PRAGMA incremental_vacuum(1)')
+  if (journalPragmaNumber(db, 'auto_vacuum') !== 2) {
+    return { kind: 'page-reclaim', more: false }
   }
-  return { kind: 'page-reclaim', more: free > 1 }
+  const free = Number(db.pragma('freelist_count', { simple: true }))
+  if (free <= 0) {
+    return { kind: 'page-reclaim', more: false }
+  }
+  const pages = Math.min(free, JOURNAL_RECLAIM_PAGES_PER_SLICE)
+  db.exec(`PRAGMA incremental_vacuum(${pages})`)
+  return { kind: 'page-reclaim', more: free > JOURNAL_RECLAIM_PAGES_PER_SLICE }
 }
 
 export function journalDomainCompactionState(

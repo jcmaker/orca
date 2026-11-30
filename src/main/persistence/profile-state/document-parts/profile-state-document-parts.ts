@@ -31,7 +31,8 @@ export const PROFILE_STATE_SPLIT_DOMAIN_DEPTHS: ReadonlyMap<string, number> = ne
   ['remoteLayoutSnapshots', 3],
   ['worktreeMeta', 1],
   ['worktreeMetaByIdentity', 1],
-  ['worktreeIdentityAliases', 1]
+  ['worktreeIdentityAliases', 1],
+  ['workspaceLineageByChildKey', 1]
 ])
 
 export function isProfileStateSplitDomain(domain: string): boolean {

@@ -46,6 +46,7 @@ const DUPLICATE_TAB_OWNER_BREADCRUMB = 'terminal_tab_id_owned_by_multiple_worktr
 const PARK_VERDICT_CHURN_BREADCRUMB = 'terminal_park_verdict_churn'
 const REACT_COMMIT_CASCADE_BREADCRUMB = 'react_commit_cascade'
 const REPLAY_GUARD_WEDGED_BREADCRUMB = 'terminal_replay_guard_wedged_release'
+const AGENT_FINISH_DROPPED_BREADCRUMB = 'agent_finish_dropped'
 const COALESCED_RENDERER_BREADCRUMB_NAMES = new Set([
   'renderer_error',
   'renderer_unhandled_rejection',
@@ -54,6 +55,7 @@ const COALESCED_RENDERER_BREADCRUMB_NAMES = new Set([
   PARK_VERDICT_CHURN_BREADCRUMB,
   REACT_COMMIT_CASCADE_BREADCRUMB,
   REPLAY_GUARD_WEDGED_BREADCRUMB,
+  AGENT_FINISH_DROPPED_BREADCRUMB,
   TERMINAL_WEBGL_DIAGNOSTIC_BREADCRUMB
 ])
 const RENDERER_BREADCRUMB_COALESCE_MS = 30_000
@@ -76,6 +78,10 @@ function rendererBreadcrumbCoalesceKey(
   // Preserve near-crash burst evidence separately from benign window churn.
   if (name === PARK_VERDICT_CHURN_BREADCRUMB) {
     return `${name}:${String(data?.trigger ?? '')}`
+  }
+  // Coalesce high-frequency expected finish-drop notices per cause so they do not flood trace disk I/O.
+  if (name === AGENT_FINISH_DROPPED_BREADCRUMB) {
+    return `${name}:${String(data?.cause ?? '')}`
   }
   // Preserve independent surfaces, drivers and driverless cascades instead of last-write collapse.
   if (name === REACT_COMMIT_CASCADE_BREADCRUMB) {
