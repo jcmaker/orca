@@ -16,22 +16,16 @@ import { applyClientHostedBrowserRows } from '../browser/client-hosting/client-h
 import { toRuntimeWorktreeSelector } from '../rpc/targets/runtime-worktree-selector'
 import { toViewedFrame } from './teammate-view-frame'
 import { endTeammateView } from './teammate-view-owner'
+import { setViewedPageTabIds } from './teammate-view-page-tabs'
 import { teammateViewOwner } from './teammate-view-owner-name'
 
 type StreamEvent =
   | (RuntimeMobileSessionTabsResult & { type: 'snapshot' | 'updated' })
   | { type: 'end' }
 
-const pageTabIdsByView = new Map<PersonWorkspaceKey, Map<string, string>>()
-
-/** The tab in their list a page row stands for. */
-export function viewedPageTabId(key: PersonWorkspaceKey, browserPageId: string): string | null {
-  return pageTabIdsByView.get(key)?.get(browserPageId) ?? null
-}
-
 function drawViewFrame(key: PersonWorkspaceKey, snapshot: RuntimeMobileSessionTabsResult): void {
   const { frame, pageRows, pageTabIds } = toViewedFrame(snapshot, key)
-  pageTabIdsByView.set(key, pageTabIds)
+  setViewedPageTabIds(key, pageTabIds)
   const settle = applyWebSessionTabsStorePatch(
     (state, changedAgentPaneKeys) =>
       applyWebSessionTabsSnapshot(
@@ -55,7 +49,7 @@ function drawViewFrame(key: PersonWorkspaceKey, snapshot: RuntimeMobileSessionTa
 /** Leaves nothing of the view behind: an empty frame closes its tabs through the projection, and
  *  the sweep drops what the projection keeps per workspace. */
 function erase(key: PersonWorkspaceKey, last: RuntimeMobileSessionTabsResult | null): void {
-  pageTabIdsByView.delete(key)
+  setViewedPageTabIds(key, null)
   applyClientHostedBrowserRows({ worktreeId: key, rows: [] })
   const state = useAppStore.getState()
   const viewKeys = new Set<string>([

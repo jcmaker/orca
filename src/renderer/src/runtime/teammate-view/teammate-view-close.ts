@@ -14,7 +14,7 @@ import {
   type PersonWorkspaceKey
 } from '../../../../shared/workspace/identity/person-workspace-key'
 import { toRuntimeWorktreeSelector } from '../rpc/targets/runtime-worktree-selector'
-import { viewedPageTabId } from './teammate-view-mirror'
+import { viewedPageTabId } from './teammate-view-page-tabs'
 
 export function closeViewedTeammateTab(
   view: PersonWorkspaceKey,
