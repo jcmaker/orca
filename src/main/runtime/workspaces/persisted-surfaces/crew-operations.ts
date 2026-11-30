@@ -100,6 +100,9 @@ export abstract class OrcaRuntimeWithCrewOperations extends OrcaRuntimeWithWebho
       unwatchSources()
       unwatchDb()
       unwatchBackfill()
+      // Invalidate any retained CrewReadModel host so it cannot query a closed SQLite handle.
+      this.orchestrationDbChanges.notify()
+      this.crewChanges.notify()
     }
     const unwatchClose = db.onClose(teardown)
     this.unwatchCrewDb = teardown
