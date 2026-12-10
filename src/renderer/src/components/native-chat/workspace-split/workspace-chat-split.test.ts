@@ -126,4 +126,48 @@ describe('workspace chat split ownership', () => {
     ])
     expect(select({ ...focused, activeWorkspaceExecutionHostId: 'runtime:other' })).toBeNull()
   })
+
+  it('keeps two bot homes in the split while the user moves between the bots', () => {
+    // Each bot's chats live in its own home folder workspace, opened from the Bots section.
+    const bots: WorkspaceChatSplit = {
+      layout: 'horizontal',
+      panes: [
+        { ...split.panes[1]!, worktreeId: 'folder:jesus-home', tabId: 'jesus-chat' },
+        { ...split.panes[1]!, worktreeId: 'folder:edith-home', tabId: 'edith-chat' }
+      ]
+    }
+    const base = makeState()
+    const tab = base.unifiedTabsByWorktree['folder:second']![0]!
+    const group = base.groupsByWorktree['folder:second']![0]!
+    const state: AppState = { ...base, unifiedTabsByWorktree: {}, groupsByWorktree: {} }
+    for (const pane of bots.panes) {
+      state.unifiedTabsByWorktree[pane.worktreeId] = [
+        { ...tab, id: pane.tabId, worktreeId: pane.worktreeId }
+      ]
+      state.groupsByWorktree[pane.worktreeId] = [
+        { ...group, worktreeId: pane.worktreeId, activeTabId: pane.tabId, tabOrder: [pane.tabId] }
+      ]
+      state.activeGroupIdByWorktree[pane.worktreeId] = group.id
+    }
+    const select = createWorkspaceChatSplitSelector(bots)
+    const onBot = (worktreeId: string): AppState => ({
+      ...state,
+      activeWorktreeId: worktreeId,
+      activeWorkspaceKey: null
+    })
+    const jesus = select(onBot('folder:jesus-home'))!
+    const edith = select(onBot('folder:edith-home'))!
+    expect(jesus.map((entry) => [entry.tab.id, entry.isFocusedGroup])).toEqual([
+      ['jesus-chat', true],
+      ['edith-chat', false]
+    ])
+    expect(edith.map((entry) => [entry.tab.id, entry.isFocusedGroup])).toEqual([
+      ['jesus-chat', false],
+      ['edith-chat', true]
+    ])
+    expect(edith.map((entry) => entry.anchorGroupId)).toEqual(
+      jesus.map((entry) => entry.anchorGroupId)
+    )
+    expect(select(onBot('folder:pepper-home'))).toBeNull()
+  })
 })
